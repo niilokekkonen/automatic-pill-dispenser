@@ -20,7 +20,7 @@ void set_led(uint8_t led_pin, uint8_t value)
 		gpio_put(led_pin, value);
 }
 
-// Blinks the LED given as param
+// Blinks the LED given as param (non-blocking)
 void blink_led(uint16_t led_pin)
 {
 	uint32_t now = time_us_32();

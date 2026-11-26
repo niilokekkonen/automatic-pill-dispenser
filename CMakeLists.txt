@@ -31,6 +31,7 @@ add_executable(${PROJECT_NAME}
         main.c
         src/leds.c
         src/leds.c
+        inc/leds.h
 )
 
 

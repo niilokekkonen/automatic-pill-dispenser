@@ -2,8 +2,8 @@
 // Created by niilo on 11/25/2026.
 //
 
-#ifndef PILL_DISPENSER_LEDS_H
-#define PILL_DISPENSER_LEDS_H
+#ifndef MOLLY_MACHINE_LEDS_H
+#define MOLLY_MACHINE_LEDS_H
 #include <stdint.h>
 #include "hardware/gpio.h"
 
@@ -21,4 +21,4 @@ void blink_led(uint16_t led_pin);
 
 void blink_n_times(uint16_t led_pin, uint16_t n_times);
 
-#endif //PILL_DISPENSER_LEDS_H
+#endif //MOLLY_MACHINE_LEDS_H

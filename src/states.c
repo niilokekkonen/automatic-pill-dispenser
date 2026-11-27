@@ -26,7 +26,7 @@ state_t boot(void)
 
 state_t calib(shared_data_t *shared)
 {
-    shared->steps_per_rev = calib_steps();
+    shared->motor_status.steps_per_rev = calib_steps();
     blink_led(LED1_PIN);
     event_t event;
 
@@ -41,7 +41,7 @@ state_t calib(shared_data_t *shared)
         }
     }
 
-    shared->offset = offset_correction();
+    shared->motor_status.offset = offset_correction();
 
     return DISPENSE;
 }

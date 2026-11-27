@@ -6,6 +6,7 @@
 #include "leds.h"
 #include "states.h"
 #include "stdio.h"
+#include "motor.h"
 
 int main ()
 {
@@ -14,6 +15,7 @@ int main ()
 	  init_events();
 		init_buttons(BTN_MASK);
 		init_leds(LED_MASK);
+		init_motor();
 		init_input();
 		while (true)
 		{

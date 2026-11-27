@@ -2,8 +2,8 @@
 // Created by niilo on 11/27/2026.
 //
 
-#ifndef PILL_DISPENSER_BUTTONS_H
-#define PILL_DISPENSER_BUTTONS_H
+#ifndef MOLLY_MACHINE_BUTTONS_H
+#define MOLLY_MACHINE_BUTTONS_H
 #include "hardware/gpio.h"
 
 #define SW0_PIN 9
@@ -15,4 +15,4 @@
 void init_buttons(uint32_t btn_mask);
 
 
-#endif //PILL_DISPENSER_BUTTONS_H
+#endif //MOLLY_MACHINE_BUTTONS_H

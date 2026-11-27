@@ -8,7 +8,7 @@
 
 #include "pico/util/queue.h"
 
-void boot(uint16_t led_pin);
+#define QUEUE_SIZE 32
 
 typedef enum state_t
 {
@@ -27,5 +27,7 @@ typedef struct shared_data
 	uint16_t steps_per_rev; // steps per one revolution
 	uint16_t offset; // Offset from calib
 }	shared_data_t;
+
+void boot(uint16_t led_pin);
 
 #endif //MOLLY_MACHINE_STATES_H

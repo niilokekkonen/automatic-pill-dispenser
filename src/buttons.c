@@ -3,6 +3,8 @@
 //
 #include "buttons.h"
 
+static void pull_up(void);
+
 // Inits GPIO pins as pull_up input
 void init_buttons(uint32_t btn_mask)
 {
@@ -11,7 +13,7 @@ void init_buttons(uint32_t btn_mask)
 	pull_up();
 }
 // Pulls up 3 GPIO pins
-void pull_up(void)
+static void pull_up(void)
 {
 	gpio_pull_up(SW0_PIN);
 	gpio_pull_up(SW1_PIN);

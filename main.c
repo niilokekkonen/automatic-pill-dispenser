@@ -1,11 +1,27 @@
+#include <pico/stdio.h>
+
 #include "leds.h"
+#include "states.h"
 #include "stdio.h"
 
 int main ()
 {
-    printf("Hello World");
+		shared_data_t shared_data = {.cur_state = BOOT};
+		stdio_init_all();
     init_leds(LED_MASK);
-	//blink_led(LED1_PIN);
-		blink_n_times(LED1_PIN, BLINK_OUT_OF_PILLS);
-
+		while (true)
+		{
+			switch (shared_data.cur_state)
+			{
+				case BOOT:
+					// TODO: Boot state
+					break;
+				case CALIB:
+					// TODO: Calib state
+					break;
+				case DISPENSE:
+					// TODO: Dispense state, break into smaller states
+					break;
+			}
+		}
 }

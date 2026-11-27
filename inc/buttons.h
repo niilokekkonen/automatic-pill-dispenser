@@ -14,7 +14,6 @@
 #define BTN_DEBOUNCE_MS 50
 
 void init_buttons(uint32_t btn_mask);
-void pull_up(void);
 
 
 #endif //PILL_DISPENSER_BUTTONS_H

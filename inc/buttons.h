@@ -13,7 +13,7 @@
 #define BTN_COUNT 3
 #define BTN_DEBOUNCE_MS 50
 
-
+void init_buttons(uint32_t btn_mask);
 void pull_up(void);
 
 

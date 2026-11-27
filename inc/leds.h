@@ -19,6 +19,6 @@ void init_leds(uint32_t led_mask);
 void set_led(uint8_t led_pin, uint8_t value);
 void blink_led(uint16_t led_pin);
 
-void blink_n_times(uint16_t led_pin, uint16_t n_times);
+// TODO: void blink_n_times(uint16_t led_pin, uint16_t n_times);
 
 #endif //MOLLY_MACHINE_LEDS_H

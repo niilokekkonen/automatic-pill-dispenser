@@ -4,8 +4,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-uint16_t calib_steps();
+#include "states.h"
+
+static uint16_t calib_steps();
 static int steps_until_falling_edge();
-uint16_t offset_correction();
+static int16_t offset_correction(shared_data_t* shared);
 
 #endif

@@ -1,26 +1,30 @@
 #include "calib.h"
+#include "states.h"
 
 #include "hardware/gpio.h"
 #include "pico/time.h"
 
-static int steps_until_falling_edge() {
+static int steps_until_falling_edge()
+{
     int steps = 0;
     bool clear = gpio_get(FORK);
 
-    while (true) {
+    while (true)
+    {
         run_step(dir);
         sleep_ms(2);
         steps++;
 
         bool blocked = (gpio_get(FORK) == 0);
-        if (clear && blocked == true) {
+        if (clear && blocked == true)
+        {
             return steps;
         }
         clear = !blocked;
     }
 }
 
-uint16_t calib_steps()
+static uint16_t calib_steps()
 {
     steps_until_falling_edge();
 
@@ -35,8 +39,15 @@ uint16_t calib_steps()
     return (uint16_t)radius;
 }
 
-uint16_t offset_correction()
+static int16_t offset_correction(shared_data_t* shared)
 {
+    int steps_per_rev = (int)(shared->steps_per_rev);
+    if (steps_per_rev <= 0)
+    {
+        return INT16_MIN; // INT16_MIN used to catch empty or invalid calibration.
+    }
+
+    int max_steps = steps_per_rev / 2;
     int side_steps[2] = {0, 0}; // 0 = left, 1 = right
     uint64_t last_drop_us = 0;
 
@@ -50,7 +61,7 @@ uint16_t offset_correction()
         // Check clock and drop first pill
         uint64_t start_us = time_us_64();
 
-        while (drop == false)
+        while (drop == false && steps < max_steps)
         {
             event = gpio_get(piezo);
             uint64_t now_us = time_us_64();
@@ -66,13 +77,19 @@ uint16_t offset_correction()
             steps++;
         }
 
+        if (!drop)
+        {
+            return INT16_MIN; // INT16_MIN used to catch empty or invalid calibration.
+        }
+
         // Check clock again and estimate actual drop step
         uint64_t clock_interval = time_us_64() - start_us;
-        double divider = (double)DROP_TIME_US / (double)clock_interval;
+        double divider = (clock_interval > 0) ? ((double)DROP_TIME_US / (double)clock_interval) : 0.0;
+        if (divider > 1.0) divider = 1.0;
         int estimated_steps = steps - (int)(steps * divider);
 
         // Correct to full rotation
-        int remaining = STEPS_PER_REV - (steps % STEPS_PER_REV);
+        int remaining = (steps_per_rev - (steps % steps_per_rev)) % steps_per_rev;
         for (int i = 0; i < remaining; i++)
         {
             run_step(dir, NORMAL_SPEED);
@@ -90,7 +107,7 @@ uint16_t offset_correction()
 
         // Run slowly until second pill drops
         drop = false;
-        while (drop == false)
+        while (drop == false && steps < max_steps)
         {
             event = gpio_get(piezo);
             uint64_t now_us = time_us_64();
@@ -104,6 +121,11 @@ uint16_t offset_correction()
 
             run_step(dir, SLOW_SPEED);
             steps++;
+        }
+
+        if (!drop)
+        {
+            return INT16_MIN; // INT16_MIN used to catch empty or invalid calibration.
         }
 
         // Save accurate step count for this side
@@ -128,6 +150,5 @@ uint16_t offset_correction()
         run_step(move_dir, NORMAL_SPEED);
     }
 
-
-    return (uint16_t)correction; // Return correction value for later use
+    return (int16_t)correction; // Return correction value for later use
 }

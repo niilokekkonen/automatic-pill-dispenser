@@ -24,9 +24,9 @@ state_t boot(void)
     return BOOT;
 }
 
-state_t calib(shared_data_t *shared)
+state_t calib(shared_data_t* shared)
 {
-    shared->motor_status.steps_per_rev = calib_steps();
+    shared->steps_per_rev = calib_steps();
     blink_led(LED1_PIN);
     event_t event;
 
@@ -40,8 +40,15 @@ state_t calib(shared_data_t *shared)
             pressed = true;
         }
     }
+    const int16_t offset = offset_correction(shared);
 
-    shared->motor_status.offset = offset_correction();
-
+    if (offset == INT16_MIN)
+    {
+        // error handling
+    }
+    else
+    {
+        shared->offset = offset;
+    }
     return DISPENSE;
 }

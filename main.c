@@ -4,7 +4,22 @@
 
 int main ()
 {
-    stdio_init_all();
-    printf("Hello World");
+		shared_data_t shared_data = {.cur_state = BOOT};
+		stdio_init_all();
     init_leds(LED_MASK);
+		while (true)
+		{
+			switch (shared_data.cur_state)
+			{
+				case BOOT:
+					// TODO: Boot state
+					break;
+				case CALIB:
+					// TODO: Calib state
+					break;
+				case DISPENSE:
+					// TODO: Dispense state, break into smaller states
+					break;
+			}
+		}
 }

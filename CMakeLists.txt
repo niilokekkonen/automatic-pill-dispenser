@@ -32,6 +32,11 @@ add_executable(${PROJECT_NAME}
         src/leds.c
         src/leds.c
         inc/leds.h
+
+        src/buttons.c
+        inc/buttons.h
+        src/states.c
+        inc/states.h
 )
 
 

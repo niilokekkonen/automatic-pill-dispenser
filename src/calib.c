@@ -65,14 +65,14 @@ int16_t offset_correction(shared_data_t* shared)
     }
 
     const int max_steps = steps_per_rev / 2;
-    int side_steps[2] = {0, 0}; // 0 = left (dir 0), 1 = right (dir 1)
+    int side_steps[2] = {0, 0}; // 0 = left (MOTOR_CCW), 1 = right (MOTOR_CW)
     uint64_t last_drop_us = 0;
     absolute_time_t next_step = get_absolute_time();
 
     for (int side = 0; side < 2; side++)
     {
-        const uint32_t dir = (side == 0) ? 0 : 1; // 0 = left, 1 = right
-        const uint32_t rev_dir = (side == 0) ? 1 : 0; // opposite direction
+        const uint32_t dir = (side == 0) ? MOTOR_CCW : MOTOR_CW; // MOTOR_CCW = left, MOTOR_CW = right
+        const uint32_t rev_dir = (side == 0) ? MOTOR_CW : MOTOR_CCW; // opposite direction
         int steps = 0;
         bool drop = false;
         int event;
@@ -196,7 +196,7 @@ int16_t offset_correction(shared_data_t* shared)
     printf("[OFFSET 10] left=%d right=%d correction=%d\n", side_steps[0], side_steps[1], correction);
 
     // Run motor to the middle
-    const uint32_t move_dir = (correction > 0) ? 0 : 1;
+    const uint32_t move_dir = (correction > 0) ? MOTOR_CCW : MOTOR_CW;
     const int move_count = (correction > 0) ? correction : -correction;
 
     for (int i = 0; i < move_count;)

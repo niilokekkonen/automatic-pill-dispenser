@@ -3,6 +3,7 @@
 //
 #include "states.h"
 
+#include "calib.h"
 #include "events.h"
 #include "leds.h"
 
@@ -10,15 +11,37 @@
 // Return next state(calib if btn pressed) else stays in boot
 state_t boot(void)
 {
-	blink_led(LED1_PIN);
-	event_t event;
-	if (remove_event(&event))
-	{
-		if (event == EVENT_SW0)
-		{
-			set_led(LED1_PIN, 0);
-			return CALIB;
-		}
-	}
-	return BOOT;
+    blink_led(LED1_PIN);
+    event_t event;
+    if (remove_event(&event))
+    {
+        if (event == EVENT_SW0)
+        {
+            set_led(LED1_PIN, 0);
+            return CALIB;
+        }
+    }
+    return BOOT;
+}
+
+state_t calib(shared_data_t *shared)
+{
+    shared->steps_per_rev = calib_steps();
+    blink_led(LED1_PIN);
+    event_t event;
+
+    bool pressed = false;
+    while (pressed == false)
+    {
+        remove_event(&event);
+        if (event == EVENT_SW0)
+        {
+            set_led(LED1_PIN, 0);
+            pressed = true;
+        }
+    }
+
+    shared->offset = offset_correction();
+
+    return DISPENSE;
 }

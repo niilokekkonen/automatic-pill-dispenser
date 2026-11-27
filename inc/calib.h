@@ -2,9 +2,10 @@
 #define CALIB_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
-int calib_steps();
+uint16_t calib_steps();
 static int steps_until_falling_edge();
-int offset_correction();
+uint16_t offset_correction();
 
 #endif

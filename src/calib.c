@@ -8,7 +8,7 @@ static int steps_until_falling_edge() {
     bool clear = gpio_get(FORK);
 
     while (true) {
-        step_motor(step_index, coil_pins);
+        run_step(dir);
         sleep_ms(2);
         steps++;
 

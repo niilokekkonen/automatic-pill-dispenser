@@ -24,6 +24,8 @@ int main ()
 					break;
 				case CALIB:
 					printf("Moved to calib\n");
+					// For testing purposes!, to prevent getting stuck in infinite loop
+					shared_data.cur_state = BOOT;
 					// TODO: Calib state
 					break;
 				case DISPENSE:

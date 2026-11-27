@@ -31,17 +31,18 @@ static uint16_t calib_steps()
     int total = 0;
     for (int i = 0; i < 3; i++)
     {
-        int rev = steps_until_falling_edge();
+        const int rev = steps_until_falling_edge();
         total += rev;
     }
 
-    int radius = total / 3;
+    const int radius = total / 3;
     return (uint16_t)radius;
 }
 
 static int16_t offset_correction(shared_data_t* shared)
 {
-    int steps_per_rev = (int)(shared->steps_per_rev);
+    const motor_state_t motor_status = shared->motor_status;
+    const int steps_per_rev = (int)(motor_status.steps_per_rev);
     if (steps_per_rev <= 0)
     {
         return INT16_MIN; // INT16_MIN used to catch empty or invalid calibration.
@@ -59,12 +60,12 @@ static int16_t offset_correction(shared_data_t* shared)
         int event;
 
         // Check clock and drop first pill
-        uint64_t start_us = time_us_64();
+        const uint64_t start_us = time_us_64();
 
         while (drop == false && steps < max_steps)
         {
             event = gpio_get(piezo);
-            uint64_t now_us = time_us_64();
+            const uint64_t now_us = time_us_64();
 
             if (event == 0 && (now_us - last_drop_us) > PIEZO_DEBOUNCE_US)
             {
@@ -83,13 +84,13 @@ static int16_t offset_correction(shared_data_t* shared)
         }
 
         // Check clock again and estimate actual drop step
-        uint64_t clock_interval = time_us_64() - start_us;
+        const uint64_t clock_interval = time_us_64() - start_us;
         double divider = (clock_interval > 0) ? ((double)DROP_TIME_US / (double)clock_interval) : 0.0;
         if (divider > 1.0) divider = 1.0;
         int estimated_steps = steps - (int)(steps * divider);
 
         // Correct to full rotation
-        int remaining = (steps_per_rev - (steps % steps_per_rev)) % steps_per_rev;
+        const int remaining = (steps_per_rev - (steps % steps_per_rev)) % steps_per_rev;
         for (int i = 0; i < remaining; i++)
         {
             run_step(dir, NORMAL_SPEED);
@@ -110,7 +111,7 @@ static int16_t offset_correction(shared_data_t* shared)
         while (drop == false && steps < max_steps)
         {
             event = gpio_get(piezo);
-            uint64_t now_us = time_us_64();
+            const uint64_t now_us = time_us_64();
 
             if (event == 0 && (now_us - last_drop_us) > PIEZO_DEBOUNCE_US)
             {
@@ -139,11 +140,11 @@ static int16_t offset_correction(shared_data_t* shared)
     }
 
     // Calculate center offset (left - right) / 2
-    int correction = (side_steps[0] - side_steps[1]) / 2;
+    const int correction = (side_steps[0] - side_steps[1]) / 2;
 
     // Run motor to the middle
     int move_dir = (correction > 0) ? -1 : 1;
-    int move_count = (correction > 0) ? correction : -correction;
+    const int move_count = (correction > 0) ? correction : -correction;
 
     for (int i = 0; i < move_count; i++)
     {

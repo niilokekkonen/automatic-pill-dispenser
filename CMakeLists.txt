@@ -30,12 +30,15 @@ include_directories(inc)
 add_executable(${PROJECT_NAME}
         main.c
         src/leds.c
-        src/leds.c
         inc/leds.h
         src/buttons.c
         inc/buttons.h
         src/states.c
         inc/states.h
+        src/events.c
+        inc/events.h
+        src/input.c
+        inc/input.h
 )
 
 

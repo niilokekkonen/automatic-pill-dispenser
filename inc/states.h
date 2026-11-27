@@ -6,10 +6,6 @@
 #define MOLLY_MACHINE_STATES_H
 #include <stdint.h>
 
-#include "pico/util/queue.h"
-
-#define QUEUE_SIZE 32
-
 typedef enum state_t
 {
 	BOOT,
@@ -20,7 +16,6 @@ typedef enum state_t
 typedef struct shared_data
 {
 	state_t cur_state;
-	queue_t event_queue;
 	uint8_t cur_slot; // 0-7 indicates the position of the dispense wheel
 	uint8_t seq_idx; // motor sequence index
 	uint32_t nxt_dispense_stamp; // timestamp for next dispense time
@@ -28,6 +23,6 @@ typedef struct shared_data
 	uint16_t offset; // Offset from calib
 }	shared_data_t;
 
-void boot(uint16_t led_pin);
+state_t boot(void);
 
 #endif //MOLLY_MACHINE_STATES_H

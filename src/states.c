@@ -3,9 +3,22 @@
 //
 #include "states.h"
 
-void boot(uint16_t led_pin)
-{ /* TODO:
-			1. Program blinks LED, and waits for btn to be pressed
-	*/
+#include "events.h"
+#include "leds.h"
 
+// Boot state
+// Return next state(calib if btn pressed) else stays in boot
+state_t boot(void)
+{
+	blink_led(LED1_PIN);
+	event_t event;
+	if (remove_event(&event))
+	{
+		if (event == EVENT_SW0)
+		{
+			set_led(LED1_PIN, 0);
+			return CALIB;
+		}
+	}
+	return BOOT;
 }

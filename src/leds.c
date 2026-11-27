@@ -5,11 +5,6 @@
 
 #include "hardware/timer.h"
 
-/* TODO:
-		1. Blink N times for out of pills indication
-
-
-*/
 // Inits GPIO pins as output
 void init_leds(uint32_t led_mask)
 {

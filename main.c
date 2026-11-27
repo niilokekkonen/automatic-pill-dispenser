@@ -15,6 +15,7 @@ int main ()
     init_events();
     init_buttons(BTN_MASK);
     init_leds(LED_MASK);
+    init_motor();
     init_input();
     while (true)
     {

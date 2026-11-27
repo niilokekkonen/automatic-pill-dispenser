@@ -23,7 +23,7 @@ typedef struct
 	uint32_t steps_per_rev;
 	uint32_t direction; // 1 CW or 7 CCW
 	uint8_t sequence_index; // To store sequence index after calibration
-	uint16_t offset; // Offset from calib
+	int16_t offset; // Offset from calib
 } motor_state_t;
 
 void run_n(motor_state_t *motor_status, int N, uint32_t direction);

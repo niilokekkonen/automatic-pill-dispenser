@@ -23,6 +23,21 @@ state_t boot(void)
     }
     return BOOT;
 }
+// Waits for btn after calib
+state_t wait_for_btn(void)
+{
+    set_led(LED2_PIN, 1);
+    event_t event;
+    if (remove_event(&event))
+    {
+        if (event == EVENT_SW1)
+        {
+            set_led(LED2_PIN, 0);
+            return DISPENSE;
+        }
+    }
+    return WAIT_FOR_BTN;
+}
 
 state_t calib(shared_data_t* shared)
 {
@@ -51,4 +66,40 @@ state_t calib(shared_data_t* shared)
         shared->motor_status.offset = offset;
     }
     return DISPENSE;
+}
+
+
+// Substate functions for dispense state
+dispense_state_t wait_for_fork(shared_data_t *shared, dispense_data_t *dispense_data)
+{
+    uint8_t cur_fork = gpio_get(OPTOFORK);
+    if (cur_fork == 1 && dispense_data->prev_fork == 0)
+    {
+        clear_event_queue(); // Clear event queue before waiting for piezo
+        // Rising edge detected
+        dispense_data->drop_start_us = time_us_32();
+        return WAIT_FOR_DROP;
+    }
+    dispense_data->prev_fork = cur_fork;
+    return WAIT_FOR_FORK;
+}
+
+dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *dispense_data)
+{
+    event_t event;
+    if (remove_event(&event))
+    {
+        if (event == EVENT_PIEZO)
+        {
+            dispense_data->pills_dispensed++;
+            return NEXT_PILL_TIMER;
+        }
+        return WAIT_FOR_DROP;
+    }
+
+    if (time_us_32() - dispense_data->drop_start_us >= PILL_DROP_TIME_MS * 1000)
+    {
+        return OUT_OF_PILLS;
+    }
+    return WAIT_FOR_DROP;
 }

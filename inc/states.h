@@ -10,13 +10,26 @@
 
 #define PILL_DROP_TIME_MS 200 // Approximated using s = 1/2gt^2
 
+// States for whole machine
 typedef enum state_t
 {
     BOOT,
     CALIB,
+    WAIT_FOR_BTN,
     DISPENSE,
 } state_t;
 
+// States for dispense logic
+typedef enum dispense_state_t
+{
+    WAIT_FOR_FORK,
+    WAIT_FOR_DROP,
+    NEXT_PILL_TIMER,
+    MOVE_MOTOR,
+    OUT_OF_PILLS
+} dispense_state_t;
+
+// Shared data on higher state machine
 typedef struct shared_data
 {
     state_t cur_state;
@@ -25,7 +38,19 @@ typedef struct shared_data
     motor_state_t motor_status;
 } shared_data_t;
 
+// Sub state machine for dispense logic
+typedef struct dispense_data_t
+{
+    dispense_state_t sub_state;
+    uint32_t drop_start_us;
+    uint8_t prev_fork;
+    uint8_t pills_dispensed;
+}dispense_data_t;
+
 state_t boot(void);
 state_t calib(shared_data_t* shared);
+
+dispense_state_t wait_for_fork(shared_data_t *shared, dispense_data_t *dispense_data);
+dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *dispense_data);
 
 #endif //MOLLY_MACHINE_STATES_H

@@ -38,7 +38,3 @@ void blink_led(uint16_t led_pin)
 		set_led(led_pin, new_state);
 	}
 }
-		uint8_t new_state = !gpio_get_out_level(led_pin);
-		set_led(led_pin, new_state);
-	}
-}

@@ -20,15 +20,6 @@ static const uint8_t half_step_arr[STEPS_IN_SEQ] = {
 	0b1001, // A, D = 1. Step 8
 };
 
-// Initialize motor pins and opto fork
-void init_motor(void)
-{
-	gpio_init(OPT_SENSOR_GPIO);
-	gpio_pull_up(OPT_SENSOR_GPIO);
-	gpio_init_mask(STEP_MOTOR_MASK);
-	gpio_set_dir(OPT_SENSOR_GPIO, GPIO_IN); // Opto fork is input
-	gpio_set_dir_out_masked(STEP_MOTOR_MASK); // Stepper motor mask is output.
-}
 
 // Moves the motor one half step
 // updates + returns updated sequence index

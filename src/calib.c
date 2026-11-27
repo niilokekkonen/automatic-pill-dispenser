@@ -52,10 +52,15 @@ uint16_t calib_steps(shared_data_t* shared)
 
 int16_t offset_correction(shared_data_t* shared)
 {
+    printf("[OFFSET 1] enter: shared=%p\n", (void*)shared);
+
     uint8_t seq_index = shared->motor_status.sequence_index;
     const int steps_per_rev = (int)(shared->motor_status.steps_per_rev);
+    printf("[OFFSET 2] steps_per_rev=%d seq_index=%u\n", steps_per_rev, seq_index);
+
     if (steps_per_rev <= 0)
     {
+        printf("[OFFSET 2b] invalid steps_per_rev, returning INT16_MIN\n");
         return INT16_MIN; // INT16_MIN used to catch empty or invalid calibration.
     }
 
@@ -72,6 +77,7 @@ int16_t offset_correction(shared_data_t* shared)
         bool drop = false;
         int event;
 
+        printf("[OFFSET 3] side=%d dir=%u piezo_init=%d max_steps=%d\n", side, (unsigned)dir, gpio_get(PIEZO_SENSOR_GPIO), max_steps);
         // Check clock and drop first pill
         const uint64_t start_us = time_us_64();
 
@@ -94,6 +100,9 @@ int16_t offset_correction(shared_data_t* shared)
                 steps++;
             }
         }
+        const uint64_t clock_interval = time_us_64() - start_us;
+        printf("[OFFSET 4] side=%d pass1 done: drop=%d steps=%d interval_us=%llu\n",
+               side, drop, steps, (unsigned long long)clock_interval);
 
         if (!drop)
         {
@@ -103,13 +112,13 @@ int16_t offset_correction(shared_data_t* shared)
         }
 
         // Check clock again and estimate actual drop step
-        const uint64_t clock_interval = time_us_64() - start_us;
-        double divider = (clock_interval > 0) ? ((double)PILL_DROP_TIME_MS / (double)clock_interval) : 0.0;
+        double divider = (clock_interval > 0) ? ((double)(PILL_DROP_TIME_MS * 1000ULL) / (double)clock_interval) : 0.0;
         if (divider > 1.0) divider = 1.0;
         const int estimated_steps = steps - (int)(steps * divider);
 
         // Correct to full rotation
         const int remaining = (steps_per_rev - (steps % steps_per_rev)) % steps_per_rev;
+        printf("[OFFSET 5] side=%d est=%d remaining=%d\n", side, estimated_steps, remaining);
         for (int i = 0; i < remaining;)
         {
             if (time_reached(next_step))
@@ -123,6 +132,7 @@ int16_t offset_correction(shared_data_t* shared)
         // Reset step counter and run fast until (estimated_steps - buffer)
         steps = 0;
         const int fast_target = estimated_steps - STEP_BUFFER;
+        printf("[OFFSET 6] side=%d full rev done, fast_target=%d\n", side, fast_target);
 
         while (steps < fast_target)
         {
@@ -135,6 +145,7 @@ int16_t offset_correction(shared_data_t* shared)
         }
 
         // Run slowly until second pill drops
+        printf("[OFFSET 7] side=%d starting slow pass\n", side);
         drop = false;
         while (drop == false && steps < max_steps)
         {
@@ -155,6 +166,7 @@ int16_t offset_correction(shared_data_t* shared)
                 steps++;
             }
         }
+        printf("[OFFSET 8] side=%d pass2 done: drop=%d steps=%d\n", side, drop, steps);
 
         if (!drop)
         {
@@ -167,6 +179,7 @@ int16_t offset_correction(shared_data_t* shared)
         side_steps[side] = steps;
 
         // Return back to original spot
+        printf("[OFFSET 9] side=%d returning %d steps\n", side, steps);
         for (int i = 0; i < steps;)
         {
             if (time_reached(next_step))
@@ -180,6 +193,7 @@ int16_t offset_correction(shared_data_t* shared)
 
     // Calculate center offset (left - right) / 2
     const int correction = (side_steps[0] - side_steps[1]) / 2;
+    printf("[OFFSET 10] left=%d right=%d correction=%d\n", side_steps[0], side_steps[1], correction);
 
     // Run motor to the middle
     const uint32_t move_dir = (correction > 0) ? 0 : 1;
@@ -198,5 +212,6 @@ int16_t offset_correction(shared_data_t* shared)
     shared->motor_status.sequence_index = seq_index;
     shared->motor_status.direction = move_dir;
 
+    printf("[OFFSET 11] done\n");
     return (int16_t)correction;
 }

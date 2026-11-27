@@ -5,7 +5,7 @@
 #ifndef MOLLY_MACHINE_EVENTS_H
 #define MOLLY_MACHINE_EVENTS_H
 #include <stdbool.h>
-#include "pico/util/queue.h"
+
 #define QUEUE_SIZE 32
 
 
@@ -17,10 +17,12 @@ typedef enum
 
 } event_t;
 
-bool add_event(event_t event);
-void clear_event_queue(void);
+
+
 void init_events(void);
-bool remove_event(event_t *write_event);
+bool add_event(event_t event);
+bool remove_event(event_t *event);
+void clear_event_queue(void);
 
 
 #endif //MOLLY_MACHINE_EVENTS_H

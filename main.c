@@ -7,6 +7,8 @@
 #include "states.h"
 #include "stdio.h"
 #include "motor.h"
+#include "init.h"
+#include "pico/time.h"
 
 int main ()
 {
@@ -17,6 +19,14 @@ int main ()
     init_leds(LED_MASK);
     init_motor();
     init_input();
+    init_piezo();
+
+    printf("piezo init: func=%d dir=%d pu=%d val=%d\n",
+       gpio_get_function(PIEZO_SENSOR_GPIO),
+       gpio_get_dir(PIEZO_SENSOR_GPIO),
+       gpio_is_pulled_up(PIEZO_SENSOR_GPIO),
+       gpio_get(PIEZO_SENSOR_GPIO));
+
     while (true)
     {
         switch (shared_data.cur_state)

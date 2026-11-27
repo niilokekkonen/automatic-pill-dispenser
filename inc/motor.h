@@ -31,6 +31,5 @@ typedef struct
 
 void run_n(motor_state_t *motor_status, int N, uint32_t direction);
 uint32_t take_step(uint8_t seq_index, uint8_t direction);
-void init_motor(void);
 
 #endif //MOLLY_MACHINE_MOTOR_H

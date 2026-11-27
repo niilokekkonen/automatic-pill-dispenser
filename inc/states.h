@@ -8,6 +8,8 @@
 
 #include "motor.h"
 
+#define PILL_DROP_TIME_MS 200 // Approximated using s = 1/2gt^2 
+
 typedef enum state_t
 {
 	BOOT,

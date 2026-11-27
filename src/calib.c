@@ -32,7 +32,6 @@ uint16_t calib_steps()
     }
 
     int radius = total / 3;
-    printf("Average steps per revolution: %d\n", radius);
     return (uint16_t)radius;
 }
 

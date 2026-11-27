@@ -11,11 +11,14 @@
 #define STEP_MOTOR_B 3 // ln2 = B
 #define STEP_MOTOR_C 6 // ln3 = C
 #define STEP_MOTOR_D 13 // ln4 = D
-#define OPT_SENSOR_GPIO 28
 #define STEP_MOTOR_MASK ((1u << STEP_MOTOR_A) | (1u <<STEP_MOTOR_B) | (1u <<STEP_MOTOR_C) | (1u <<STEP_MOTOR_D))
 #define MOTOR_CW 1 // Spins motor Clockwise
 #define MOTOR_CCW 7 // Spins motor Counter Clock Wise
 #define MOTOR_SLEEP_TIME_MS 1
+
+#define NORMAL_SPEED 2
+#define SLOW_SPEED 6
+#define FAST_SPEED 1
 
 typedef struct
 {

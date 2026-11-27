@@ -26,7 +26,7 @@ state_t boot(void)
 
 state_t calib(shared_data_t* shared)
 {
-    shared->motor_status.steps_per_rev = calib_steps();
+    shared->motor_status.steps_per_rev = calib_steps(shared);
     blink_led(LED1_PIN);
     event_t event;
 

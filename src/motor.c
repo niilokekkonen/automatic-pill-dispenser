@@ -3,6 +3,7 @@
 //
 #include <stdint.h>
 #include "motor.h"
+#include "states.h"
 
 #include "hardware/gpio.h"
 #include "pico/time.h"

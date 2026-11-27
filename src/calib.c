@@ -1,37 +1,48 @@
 #include "calib.h"
 #include "states.h"
 
+#include "stdio.h"
 #include "hardware/gpio.h"
 #include "pico/time.h"
 
-static int steps_until_falling_edge()
+static int steps_until_falling_edge(shared_data_t* shared)
 {
+    shared->motor_status.direction = 1;
+
+    uint8_t seq_index = shared->motor_status.sequence_index;
+    uint32_t direction = shared->motor_status.direction;
     int steps = 0;
-    bool clear = gpio_get(FORK);
+    bool clear = gpio_get(OPT_SENSOR_GPIO);
+    absolute_time_t next_step = make_timeout_time_ms(2);
 
     while (true)
     {
-        run_step(dir);
-        sleep_ms(2);
-        steps++;
+        if (time_reached(next_step))
+        {
+            seq_index = take_step(seq_index, direction);
+            next_step = make_timeout_time_ms(NORMAL_SPEED);
+            steps++;
+        }
 
-        bool blocked = (gpio_get(FORK) == 0);
+        bool blocked = (gpio_get(OPT_SENSOR_GPIO) == 0);
         if (clear && blocked == true)
         {
+            shared->motor_status.sequence_index = seq_index;
             return steps;
         }
         clear = !blocked;
     }
 }
 
-static uint16_t calib_steps()
+uint16_t calib_steps(shared_data_t* shared)
 {
-    steps_until_falling_edge();
+    steps_until_falling_edge(shared);
 
     int total = 0;
     for (int i = 0; i < 3; i++)
     {
-        const int rev = steps_until_falling_edge();
+        const int rev = steps_until_falling_edge(shared);
+        printf("%d\n", rev);
         total += rev;
     }
 
@@ -39,22 +50,24 @@ static uint16_t calib_steps()
     return (uint16_t)radius;
 }
 
-static int16_t offset_correction(shared_data_t* shared)
+int16_t offset_correction(shared_data_t* shared)
 {
-    const motor_state_t motor_status = shared->motor_status;
-    const int steps_per_rev = (int)(motor_status.steps_per_rev);
+    uint8_t seq_index = shared->motor_status.sequence_index;
+    const int steps_per_rev = (int)(shared->motor_status.steps_per_rev);
     if (steps_per_rev <= 0)
     {
         return INT16_MIN; // INT16_MIN used to catch empty or invalid calibration.
     }
 
-    int max_steps = steps_per_rev / 2;
-    int side_steps[2] = {0, 0}; // 0 = left, 1 = right
+    const int max_steps = steps_per_rev / 2;
+    int side_steps[2] = {0, 0}; // 0 = left (dir 0), 1 = right (dir 1)
     uint64_t last_drop_us = 0;
+    absolute_time_t next_step = get_absolute_time();
 
     for (int side = 0; side < 2; side++)
     {
-        int dir = (side == 0) ? -1 : 1; // -1 = left, 1 = right
+        const uint32_t dir = (side == 0) ? 0 : 1; // 0 = left, 1 = right
+        const uint32_t rev_dir = (side == 0) ? 1 : 0; // opposite direction
         int steps = 0;
         bool drop = false;
         int event;
@@ -64,7 +77,7 @@ static int16_t offset_correction(shared_data_t* shared)
 
         while (drop == false && steps < max_steps)
         {
-            event = gpio_get(piezo);
+            event = gpio_get(PIEZO_SENSOR_GPIO);
             const uint64_t now_us = time_us_64();
 
             if (event == 0 && (now_us - last_drop_us) > PIEZO_DEBOUNCE_US)
@@ -74,43 +87,58 @@ static int16_t offset_correction(shared_data_t* shared)
                 break;
             }
 
-            run_step(dir, NORMAL_SPEED);
-            steps++;
+            if (time_reached(next_step))
+            {
+                seq_index = take_step(seq_index, dir);
+                next_step = make_timeout_time_ms(NORMAL_SPEED);
+                steps++;
+            }
         }
 
         if (!drop)
         {
-            return INT16_MIN; // INT16_MIN used to catch empty or invalid calibration.
+            shared->motor_status.sequence_index = seq_index;
+            shared->motor_status.direction = dir;
+            return INT16_MIN;
         }
 
         // Check clock again and estimate actual drop step
         const uint64_t clock_interval = time_us_64() - start_us;
-        double divider = (clock_interval > 0) ? ((double)DROP_TIME_US / (double)clock_interval) : 0.0;
+        double divider = (clock_interval > 0) ? ((double)PILL_DROP_TIME_MS / (double)clock_interval) : 0.0;
         if (divider > 1.0) divider = 1.0;
-        int estimated_steps = steps - (int)(steps * divider);
+        const int estimated_steps = steps - (int)(steps * divider);
 
         // Correct to full rotation
         const int remaining = (steps_per_rev - (steps % steps_per_rev)) % steps_per_rev;
-        for (int i = 0; i < remaining; i++)
+        for (int i = 0; i < remaining;)
         {
-            run_step(dir, NORMAL_SPEED);
+            if (time_reached(next_step))
+            {
+                seq_index = take_step(seq_index, dir);
+                next_step = make_timeout_time_ms(NORMAL_SPEED);
+                i++;
+            }
         }
 
         // Reset step counter and run fast until (estimated_steps - buffer)
         steps = 0;
-        int fast_target = estimated_steps - STEP_BUFFER;
+        const int fast_target = estimated_steps - STEP_BUFFER;
 
         while (steps < fast_target)
         {
-            run_step(dir, NORMAL_SPEED);
-            steps++;
+            if (time_reached(next_step))
+            {
+                seq_index = take_step(seq_index, dir);
+                next_step = make_timeout_time_ms(NORMAL_SPEED);
+                steps++;
+            }
         }
 
         // Run slowly until second pill drops
         drop = false;
         while (drop == false && steps < max_steps)
         {
-            event = gpio_get(piezo);
+            event = gpio_get(PIEZO_SENSOR_GPIO);
             const uint64_t now_us = time_us_64();
 
             if (event == 0 && (now_us - last_drop_us) > PIEZO_DEBOUNCE_US)
@@ -120,22 +148,33 @@ static int16_t offset_correction(shared_data_t* shared)
                 break;
             }
 
-            run_step(dir, SLOW_SPEED);
-            steps++;
+            if (time_reached(next_step))
+            {
+                seq_index = take_step(seq_index, dir);
+                next_step = make_timeout_time_ms(SLOW_SPEED);
+                steps++;
+            }
         }
 
         if (!drop)
         {
-            return INT16_MIN; // INT16_MIN used to catch empty or invalid calibration.
+            shared->motor_status.sequence_index = seq_index;
+            shared->motor_status.direction = dir;
+            return INT16_MIN;
         }
 
         // Save accurate step count for this side
         side_steps[side] = steps;
 
         // Return back to original spot
-        for (int i = 0; i < steps; i++)
+        for (int i = 0; i < steps;)
         {
-            run_step(-dir, NORMAL_SPEED);
+            if (time_reached(next_step))
+            {
+                seq_index = take_step(seq_index, rev_dir);
+                next_step = make_timeout_time_ms(NORMAL_SPEED);
+                i++;
+            }
         }
     }
 
@@ -143,13 +182,21 @@ static int16_t offset_correction(shared_data_t* shared)
     const int correction = (side_steps[0] - side_steps[1]) / 2;
 
     // Run motor to the middle
-    int move_dir = (correction > 0) ? -1 : 1;
+    const uint32_t move_dir = (correction > 0) ? 0 : 1;
     const int move_count = (correction > 0) ? correction : -correction;
 
-    for (int i = 0; i < move_count; i++)
+    for (int i = 0; i < move_count;)
     {
-        run_step(move_dir, NORMAL_SPEED);
+        if (time_reached(next_step))
+        {
+            seq_index = take_step(seq_index, move_dir);
+            next_step = make_timeout_time_ms(NORMAL_SPEED);
+            i++;
+        }
     }
 
-    return (int16_t)correction; // Return correction value for later use
+    shared->motor_status.sequence_index = seq_index;
+    shared->motor_status.direction = move_dir;
+
+    return (int16_t)correction;
 }

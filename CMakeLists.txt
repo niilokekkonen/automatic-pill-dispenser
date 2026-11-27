@@ -10,7 +10,7 @@ set(PICO_BOARD pico_w)
 include($ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake)
 
 # Set name of project (as PROJECT_NAME) and C/C   standards
-project(pill_dispenser C CXX ASM)
+project(Molly_Machine C CXX ASM)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 
@@ -30,8 +30,15 @@ include_directories(inc)
 add_executable(${PROJECT_NAME}
         main.c
         src/leds.c
-        src/leds.c
         inc/leds.h
+        src/buttons.c
+        inc/buttons.h
+        src/states.c
+        inc/states.h
+        src/events.c
+        inc/events.h
+        src/input.c
+        inc/input.h
 )
 
 

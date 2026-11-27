@@ -9,6 +9,9 @@
 #include "motor.h"
 
 #define PILL_DROP_TIME_MS 200 // Approximated using s = 1/2gt^2
+#define OPT_SENSOR_GPIO 28
+#define PIEZO_SENSOR_GPIO 27
+#define PIEZO_DEBOUNCE_US 200000ULL
 
 // States for whole machine
 typedef enum state_t

@@ -12,7 +12,6 @@
 #define BTN_MASK (1u << (SW0_PIN) | 1u <<(SW1_PIN) | 1u << (SW2_PIN))
 #define BTN_COUNT 3
 
-void init_buttons(uint32_t btn_mask);
-
+void pull_up(void);
 
 #endif //MOLLY_MACHINE_BUTTONS_H

@@ -2,6 +2,7 @@
 // Created by niilo on 11/27/2026.
 //
 #include "events.h"
+#include "pico/util/queue.h"
 
 static queue_t event_queue;
 

@@ -7,15 +7,9 @@
 #include "buttons.h"
 #include "events.h"
 
-static void isr_handler(uint gpio, uint32_t events);
 
-void init_input(void)
-{
-	gpio_set_irq_enabled_with_callback(SW0_PIN, GPIO_IRQ_EDGE_FALL , true, &isr_handler);
-	// use for new interrupts -> gpio_set_irq_enabled(ADD_PIN HERE, GPIO_IRQ_EDGE_RISE, true);
-}
 
-static void isr_handler(uint gpio, uint32_t events)
+void isr_handler(uint gpio, uint32_t events)
 {
 	if (gpio == SW0_PIN)
 	{

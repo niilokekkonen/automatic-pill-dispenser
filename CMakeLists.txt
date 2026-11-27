@@ -44,6 +44,8 @@ add_executable(${PROJECT_NAME}
         src/calib.c
         src/motor.c
         inc/motor.h
+        src/init.c
+        inc/init.h
 )
 
 

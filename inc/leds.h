@@ -15,7 +15,6 @@
 #define LED_MASK ((1u << LED1_PIN) | (1u << LED2_PIN) | (1u << LED3_PIN))
 #define BLINK_OUT_OF_PILLS 5 // blink count when pills run out
 
-void init_leds(uint32_t led_mask);
 void set_led(uint8_t led_pin, uint8_t value);
 void blink_led(uint16_t led_pin);
 

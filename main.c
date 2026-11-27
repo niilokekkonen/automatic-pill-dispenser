@@ -12,7 +12,12 @@
 
 int main ()
 {
-    shared_data_t shared_data = {.cur_state = BOOT};
+    shared_data_t shared_data = {
+        .cur_state = BOOT,
+        .motor_status = {
+            .direction = MOTOR_CW
+        }
+    };
     stdio_init_all();
     init_events();
     init_buttons(BTN_MASK);

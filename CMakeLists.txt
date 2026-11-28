@@ -29,6 +29,8 @@ include_directories(inc)
 # Executable files here
 add_executable(${PROJECT_NAME}
         main.c
+        src/piezo.c
+        inc/piezo.h
         src/leds.c
         inc/leds.h
         src/buttons.c

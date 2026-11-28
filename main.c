@@ -8,7 +8,10 @@
 #include "stdio.h"
 #include "motor.h"
 #include "init.h"
+#include "piezo.h"
 #include "pico/time.h"
+
+static void init_inp_out(void);
 
 int main ()
 {
@@ -19,13 +22,7 @@ int main ()
         }
     };
     stdio_init_all();
-    init_events();
-    init_buttons(BTN_MASK);
-    init_leds(LED_MASK);
-    init_motor();
-    init_input();
-    init_piezo();
-
+    init_inp_out();
     printf("piezo init: func=%d dir=%d pu=%d val=%d\n",
        gpio_get_function(PIEZO_SENSOR_GPIO),
        gpio_get_dir(PIEZO_SENSOR_GPIO),
@@ -48,4 +45,15 @@ int main ()
             break;
         }
     }
+}
+
+static void init_inp_out(void)
+{
+    init_events();
+    init_buttons(BTN_MASK);
+    init_leds(LED_MASK);
+    init_motor();
+    init_input();
+    init_piezo();
+
 }

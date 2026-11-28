@@ -3,7 +3,6 @@
 //
 #include <stdint.h>
 #include "motor.h"
-#include "states.h"
 
 #include "hardware/gpio.h"
 #include "pico/time.h"
@@ -30,7 +29,6 @@ uint32_t take_step(uint8_t seq_index, uint8_t direction)
 	seq_index = (seq_index + direction) % STEPS_IN_SEQ;
 	uint32_t mapped_mask = binary_map(cur_state);
 	gpio_put_masked(STEP_MOTOR_MASK, mapped_mask);
-	sleep_ms(MOTOR_SLEEP_TIME_MS);
 	return seq_index;
 }
 

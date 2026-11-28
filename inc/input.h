@@ -9,7 +9,7 @@
 
 #define BTN_DEBOUNCE_US 50000
 
-void isr_handler(uint gpio, uint32_t events);
+static void isr_handler(uint gpio, uint32_t events);
 
 
 #endif

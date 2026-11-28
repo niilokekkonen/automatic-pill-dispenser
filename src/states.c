@@ -82,7 +82,7 @@ state_t calib(shared_data_t* shared)
     return DISPENSE;
 }
 
-
+/*
 // Substate functions for dispense state
 dispense_state_t wait_for_fork(shared_data_t *shared, dispense_data_t *dispense_data)
 {
@@ -117,3 +117,4 @@ dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *dispense_
     }
     return WAIT_FOR_DROP;
 }
+*/

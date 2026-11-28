@@ -5,7 +5,6 @@
 #ifndef MOLLY_MACHINE_STATES_H
 #define MOLLY_MACHINE_STATES_H
 #include <stdint.h>
-
 #include "motor.h"
 
 #define PILL_DROP_TIME_MS 200 // Approximated using s = 1/2gt^2

@@ -19,10 +19,9 @@ static const uint8_t half_step_arr[STEPS_IN_SEQ] = {
 	0b1001, // A, D = 1. Step 8
 };
 
-
 // Moves the motor one half step
 // updates + returns updated sequence index
-uint32_t take_step(uint8_t seq_index, uint8_t direction)
+uint8_t take_step(uint8_t seq_index, uint8_t direction)
 {
 	uint8_t cur_state = half_step_arr[seq_index];
 	// Looping index, direction = 1 or 7, depending on direction
@@ -50,22 +49,38 @@ static uint32_t binary_map(const uint8_t current_state)
 	return mapped_mask;
 }
 
-// runs the motor for N * 1/8 of a revolution.
-// Saves last index to struct via ptr
-void run_n(motor_state_t *motor_status, int N, uint32_t direction)
+// Starts the motor
+// Returns true if successfully started motor
+// Returns false if already running, steps == 0 or delay between steps == 0
+// Or if direction != CW(1) or CCW(7) return false
+bool start_motor(motor_state_t *motor_state, uint32_t steps, uint32_t direction, uint32_t step_delay_ms)
 {
-	uint32_t max_steps = motor_status->steps_per_rev; // Steps per rev approx 4096
-	uint8_t seq_index = motor_status->sequence_index;
-	if (N != 0)
-	{
-
-		uint32_t drive_motor = max_steps * N / 8;
-		while (drive_motor != 0)
-		{
-			seq_index = take_step(seq_index, direction);
-			drive_motor--;
-		}
-	}
-	motor_status->sequence_index = seq_index;
+	if (motor_state->running || steps == 0 || step_delay_ms == 0) return false;
+	if (direction != MOTOR_CW && direction != MOTOR_CCW) return false;
+	motor_state->steps_left = steps;
+	motor_state->direction = direction;
+	motor_state->nxt_step_time = get_absolute_time();
+	motor_state->step_delay_ms = step_delay_ms;
+	motor_state->running = true;
+	return true;
 }
 
+// Moves the stepper motor according to the data in motor_state_t struct
+void update_motor(motor_state_t *motor_state)
+{
+	// Return if motor is NOT running or the time to next step has not been reached
+	if (!motor_state->running || !time_reached(motor_state->nxt_step_time)) {return;}
+	motor_state->sequence_index = take_step(motor_state->sequence_index, motor_state->direction);
+	motor_state->steps_left--;
+	motor_state->nxt_step_time = delayed_by_ms(motor_state->nxt_step_time, motor_state->step_delay_ms);
+	// Checking if the schedule has fallen behind (e.g. printf takes time in main)
+	if (absolute_time_diff_us(motor_state->nxt_step_time,
+		get_absolute_time()) > 2 *motor_state->step_delay_ms * 1000)
+		motor_state->nxt_step_time = get_absolute_time();
+	if (motor_state->steps_left == 0) {motor_state->running = false;}
+}
+
+bool is_motor_running(const motor_state_t *motor_state)
+{
+	return motor_state->running;
+}

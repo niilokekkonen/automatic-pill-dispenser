@@ -139,7 +139,6 @@ state_t dispense(shared_data_t *shared)
 		clear_event_queue();
 		return BOOT;
 	}
-
 	return DISPENSE;
 }
 
@@ -148,14 +147,15 @@ static dispense_state_t wait_for_dose(shared_data_t *shared, dispense_data_t *di
 {
 	// Wait for nxt dispense time to be reached
 	if (!time_reached(shared->nxt_dispense_stamp)) return WAIT_FOR_DOSE;
-	uint32_t steps_to_turn = (shared->cur_slot +1) * shared->motor_status.steps_per_rev / SLOT_COUNT
-														- (shared->cur_slot) * shared->motor_status.steps_per_rev / SLOT_COUNT;
+	uint32_t steps_to_turn = (shared->cur_slot+ 1) * shared->motor_status.steps_per_rev / SLOT_COUNT
+														- (shared->cur_slot * shared->motor_status.steps_per_rev) / SLOT_COUNT;
 	clear_event_queue();
 	bool started_motor = start_motor(&shared->motor_status, steps_to_turn,
 								MOTOR_CW, NORMAL_SPEED);
 	if (started_motor) return TURNING;
 	return WAIT_FOR_DOSE;
 }
+
 static dispense_state_t turning(shared_data_t *shared, dispense_data_t *dispense_d)
 {
 	update_motor(&shared->motor_status);
@@ -174,6 +174,7 @@ static dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *di
 	{
 		if (event == EVENT_PIEZO)
 		{
+			printf("Pill dropped\n");
 			dispense_d->pills_dispensed++;
 			if (shared->cur_slot >= TURN_COUNT) return DISPENSE_DONE;
 			shared->nxt_dispense_stamp = delayed_by_ms(shared->nxt_dispense_stamp, DOSE_INTERVAL_MS);
@@ -183,13 +184,14 @@ static dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *di
 	}
 	if (time_reached(dispense_d->drop_timeout))
 	{
-		set_led(LED1_PIN, 0);
+		set_led(LED2_PIN, 0);
 		return BLINK;
 	}
 	return WAIT_FOR_DROP;
 }
 static dispense_state_t blink(shared_data_t *shared, dispense_data_t *dispense_d)
 {
-	if (blink_n_times(LED1_PIN, BLINK_OUT_OF_PILLS)) return DISPENSE_DONE;
+	if (blink_n_times(LED2_PIN, BLINK_OUT_OF_PILLS))
+		return DISPENSE_DONE;
 	return BLINK;
 }

@@ -44,11 +44,10 @@ int main()
 			case WAIT_AFTR_CALIB:
 				clear_event_queue();
 				shared_data.cur_state = wait_aftr_calib();
+				if (shared_data.cur_state == CALIB && !init_dispense(&shared_data))
+					shared_data.cur_state = BOOT; // If dispense init failed, then go back to boot
 				break;
 			case DISPENSE:
-				clear_event_queue();
-				// If dispense init failed, then go back to boot
-				if (!init_dispense(&shared_data)) shared_data.cur_state = BOOT;
 				shared_data.cur_state = dispense(&shared_data);
 				break;
 		}

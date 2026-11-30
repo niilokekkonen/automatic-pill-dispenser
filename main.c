@@ -36,11 +36,7 @@ int main()
 				if (shared_data.cur_state == CALIB) clear_event_queue();
 				break;
 			case CALIB:
-				printf("Moved to calib\n");
-				clear_event_queue();
-				// TODO: FIX CALIB -> shared_data.cur_state = calib(&shared_data);
 				shared_data.cur_state = calib(&shared_data);
-				shared_data.cur_state = WAIT_AFTR_CALIB;
 				break;
 			case WAIT_AFTR_CALIB:
 				shared_data.cur_state = wait_aftr_calib();

@@ -142,7 +142,8 @@ static int measure_side(offset_context_t* ctx, int side, int max_steps)
     const uint32_t dir = (side == 0) ? MOTOR_CCW : MOTOR_CW;
     const uint32_t rev_dir = (side == 0) ? MOTOR_CW : MOTOR_CCW;
 
-    printf("[OFFSET 3] side=%d dir=%u piezo_init=%d max_steps=%d\n", side, (unsigned)dir, gpio_get(PIEZO_PIN), max_steps);
+    printf("[OFFSET 3] side=%d dir=%u piezo_init=%d max_steps=%d\n", side, (unsigned)dir, gpio_get(PIEZO_PIN),
+           max_steps);
 
     // Drop 1: find rough drop point at normal speed
     clear_event_queue();
@@ -151,7 +152,8 @@ static int measure_side(offset_context_t* ctx, int side, int max_steps)
     bool drop = step_until_drop(ctx, dir, &steps, max_steps, FAST_SPEED);
     const uint64_t clock_interval = time_us_64() - start_us;
 
-    printf("[OFFSET 4] side=%d pass1 done: drop=%d steps=%d interval_us=%llu\n", side, drop, steps, (unsigned long long)clock_interval);
+    printf("[OFFSET 4] side=%d pass1 done: drop=%d steps=%d interval_us=%llu\n", side, drop, steps,
+           (unsigned long long)clock_interval);
 
     if (!drop)
     {

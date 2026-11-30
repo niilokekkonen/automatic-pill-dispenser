@@ -31,8 +31,8 @@ int main()
 		switch (shared_data.cur_state)
 		{
 			case BOOT:
-				clear_event_queue();
 				shared_data.cur_state = boot(); // Update the state if btn pressed
+				if (shared_data.cur_state == CALIB) clear_event_queue();
 				break;
 			case CALIB:
 				printf("Moved to calib\n");
@@ -42,10 +42,12 @@ int main()
 				shared_data.cur_state = WAIT_AFTR_CALIB;
 				break;
 			case WAIT_AFTR_CALIB:
-				clear_event_queue();
 				shared_data.cur_state = wait_aftr_calib();
-				if (shared_data.cur_state == CALIB && !init_dispense(&shared_data))
+				if (shared_data.cur_state == DISPENSE && !init_dispense(&shared_data))
+				{
+					clear_event_queue();
 					shared_data.cur_state = BOOT; // If dispense init failed, then go back to boot
+				}
 				break;
 			case DISPENSE:
 				shared_data.cur_state = dispense(&shared_data);

@@ -12,9 +12,6 @@
 #define SLOT_COUNT 8 // Slots in the wheel
 #define TURN_COUNT 7 // one is used for calibration
 
-#define OPT_SENSOR_GPIO 28
-#define PIEZO_SENSOR_GPIO 27
-#define PIEZO_DEBOUNCE_US 200000ULL
 
 // States for whole machine
 typedef enum state_t

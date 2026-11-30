@@ -1,11 +1,19 @@
 #ifndef CALIB_H
 #define CALIB_H
 
-#define STEP_BUFFER 200
+#define STEP_BUFFER 50
 #include <stdbool.h>
 #include <stdint.h>
 
 #include "states.h"
+
+typedef struct
+{
+    uint8_t seq_index;
+    absolute_time_t next_step;
+    uint64_t last_drop_us;
+    uint32_t steps_per_rev;
+} offset_context_t;
 
 uint16_t calib_steps(shared_data_t* shared);
 static int steps_until_falling_edge(shared_data_t* shared);

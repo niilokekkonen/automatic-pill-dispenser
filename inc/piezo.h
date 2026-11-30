@@ -4,7 +4,7 @@
 #include "pico/stdlib.h"
 
 #define PIEZO_PIN 27
-#define PIEZO_DEBOUNCE_US 150000
+#define PIEZO_DEBOUNCE_US 500000
 
 void init_piezo(void);
 

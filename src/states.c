@@ -72,7 +72,7 @@ state_t calib(shared_data_t *shared)
 
 	printf("[CALIB 4] waiting for EVENT_SW0\n");
 	event_t event;
-
+	clear_event_queue();
 	bool pressed = false;
 	while (pressed == false)
 	{

@@ -7,6 +7,7 @@
 #include "stdio.h"
 #include "motor.h"
 #include "init.h"
+#include "piezo.h"
 
 static void init_inp_out(void);
 
@@ -21,10 +22,10 @@ int main()
 	stdio_init_all();
 	init_inp_out();
 	printf("piezo init: func=%d dir=%d pu=%d val=%d\n",
-	       gpio_get_function(PIEZO_SENSOR_GPIO),
-	       gpio_get_dir(PIEZO_SENSOR_GPIO),
-	       gpio_is_pulled_up(PIEZO_SENSOR_GPIO),
-	       gpio_get(PIEZO_SENSOR_GPIO));
+	       gpio_get_function(PIEZO_PIN),
+	       gpio_get_dir(PIEZO_PIN),
+	       gpio_is_pulled_up(PIEZO_PIN),
+	       gpio_get(PIEZO_PIN));
 
 	while (true)
 	{
@@ -38,7 +39,7 @@ int main()
 				printf("Moved to calib\n");
 				clear_event_queue();
 				// TODO: FIX CALIB -> shared_data.cur_state = calib(&shared_data);
-				shared_data.motor_status.steps_per_rev = 4096; // <- for test
+				shared_data.cur_state = calib(&shared_data);
 				shared_data.cur_state = WAIT_AFTR_CALIB;
 				break;
 			case WAIT_AFTR_CALIB:

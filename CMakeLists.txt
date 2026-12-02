@@ -48,6 +48,8 @@ add_executable(${PROJECT_NAME}
         inc/motor.h
         src/init.c
         inc/init.h
+        src/eeprom.c
+        inc/eeprom.h
 )
 
 

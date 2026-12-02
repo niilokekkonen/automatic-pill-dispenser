@@ -15,9 +15,9 @@
 #define MOTOR_CW 1 // Spins motor Clockwise
 #define MOTOR_CCW 7 // Spins motor Counter Clock Wise
 
-#define NORMAL_SPEED 2
+#define NORMAL_SPEED 3
 #define SLOW_SPEED 6
-#define FAST_SPEED 1
+#define FAST_SPEED 2
 
 typedef struct
 {

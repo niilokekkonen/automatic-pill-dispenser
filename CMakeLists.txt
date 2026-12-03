@@ -50,6 +50,7 @@ add_executable(${PROJECT_NAME}
         inc/init.h
         src/lora.c
         inc/lora.h
+        inc/secrets.h
 )
 
 

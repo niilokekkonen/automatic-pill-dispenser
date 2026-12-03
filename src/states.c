@@ -61,6 +61,7 @@ state_t wait_aftr_calib(void)
 
 state_t calib(shared_data_t *shared)
 {
+	clear_event_queue();
 	printf("[CALIB 1] starting calib_steps\n");
 
 	shared->motor_status.steps_per_rev = calib_steps(shared);
@@ -72,7 +73,7 @@ state_t calib(shared_data_t *shared)
 
 	printf("[CALIB 4] waiting for EVENT_SW0\n");
 	event_t event;
-
+	clear_event_queue();
 	bool pressed = false;
 	while (pressed == false)
 	{
@@ -96,7 +97,7 @@ state_t calib(shared_data_t *shared)
 		shared->motor_status.offset = offset;
 	}
 	printf("[CALIB 9] returning DISPENSE\n");
-	return DISPENSE;
+	return WAIT_AFTR_CALIB;
 }
 
 // Inits the dispense settings before dispensing

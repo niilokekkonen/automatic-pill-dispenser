@@ -39,6 +39,7 @@ typedef struct shared_data
 	uint8_t cur_slot; // 0-7 indicates the position of the dispense wheel
 	absolute_time_t nxt_dispense_stamp; // timestamp for next dispense time
 	motor_state_t motor_status;
+	bool lora_joined;
 } shared_data_t;
 
 

@@ -1,3 +1,5 @@
+// Created by Jasper
+
 #ifndef CALIB_H
 #define CALIB_H
 
@@ -9,10 +11,10 @@
 
 typedef struct
 {
-    uint8_t seq_index;
     absolute_time_t next_step;
     uint64_t last_drop_us;
     uint32_t steps_per_rev;
+    uint8_t seq_index;
 } offset_context_t;
 
 uint16_t calib_steps(shared_data_t* shared);

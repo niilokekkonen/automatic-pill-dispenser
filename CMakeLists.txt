@@ -42,6 +42,12 @@ add_executable(${PROJECT_NAME}
         inc/events.h
         src/input.c
         inc/input.h
+        inc/calib.h
+        src/calib.c
+        src/motor.c
+        inc/motor.h
+        src/init.c
+        inc/init.h
 )
 
 

@@ -2,10 +2,11 @@
 // Created by niilo on 11/27/2026.
 //
 #include "events.h"
+#include "pico/util/queue.h"
 
 static queue_t event_queue;
 
-// Init queue
+// Init queue for irq handler
 void init_events(void)
 {
 	queue_init(&event_queue, sizeof(event_t), QUEUE_SIZE);

@@ -48,8 +48,14 @@ add_executable(${PROJECT_NAME}
         inc/motor.h
         src/init.c
         inc/init.h
+<<<<<<< HEAD
         src/recovery.c
         inc/recovery.h
+=======
+        src/lora.c
+        inc/lora.h
+        inc/secrets.h
+>>>>>>> origin/main
 )
 
 

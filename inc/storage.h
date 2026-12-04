@@ -4,5 +4,20 @@
 
 #ifndef MOLLY_MACHINE_STORE_H
 #define MOLLY_MACHINE_STORE_H
+#include <stdint.h>
+#include <stdbool.h>
+#include <stddef.h>
 
+// Memory addresses in EEPROM
+// EEPROM addresses reserved for log messages
+#define EEPROM_LOG_START_ADDR 0x00 // Start from beginning
+#define EEPROM_LOG_END_ADDR 0x3FFF
+
+// EEPROM addresses reserved for device data
+#define EEPROM_SAVED_START_ADDR 0x7FC0
+#define EEPROM_SAVED_END_ADDR 0x7FFF
+
+
+bool eeprom_read(void *data, size_t data_len, uint16_t address);
+bool eeprom_write(const void *data, size_t data_len, uint16_t address);
 #endif //MOLLY_MACHINE_STORE_H

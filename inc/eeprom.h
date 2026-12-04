@@ -16,12 +16,6 @@
 // EEPROM constants
 #define EEPROM_ADDR 0x50 // EEPROM device address
 
-#define EEPROM_LOG_START_ADDR 0x00 // Start from beginning
-#define EEPROM_LOG_END_ADDR 0xFF // TODO: ENTER ADDR when known
-
-#define EEPROM_SAVED_START_ADDR 0xFF
-#define EEPROM_SAVED_END_ADDR 0x7FFF // Last EEPROM address reserved for device data
-
 #define EEPROM_BYTES 32768
 #define EEPROM_PAGE_BYTES 64
 #define WR_SLEEP_TIME_MS 5 // Max write time as stated in the datasheet

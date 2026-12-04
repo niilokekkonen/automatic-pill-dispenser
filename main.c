@@ -6,6 +6,7 @@
 #include "states.h"
 #include "stdio.h"
 #include "motor.h"
+#include "eeprom.h"
 #include "init.h"
 #include "lora.h"
 #include "piezo.h"
@@ -65,5 +66,6 @@ static void init_inp_out(void)
 	init_optofork();
 	init_motor();
 	init_piezo();
+	setup_i2c(i2c0, I2C_BITRATE_HZ, I2C0_SDA_PIN, I2C0_SCL_PIN);
 	init_input();
 }

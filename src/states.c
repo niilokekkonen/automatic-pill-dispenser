@@ -23,6 +23,7 @@ static dispense_state_t wait_for_dose(shared_data_t *shared, dispense_data_t *di
 static dispense_state_t turning(shared_data_t *shared, dispense_data_t *dispense_d);
 static dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *dispense_d);
 static dispense_state_t blink(shared_data_t *shared, dispense_data_t *dispense_d);
+static dispense_state_t check_slot(shared_data_t *shared);
 
 static dispense_data_t dispense_data;
 
@@ -148,7 +149,7 @@ state_t dispense(shared_data_t *shared)
 			dispense_data.sub_state = blink(shared, &dispense_data);
 			break;
 		case DISPENSE_DONE:
-			break;
+			break; // Empty state to handle it later
 	}
 	if (dispense_data.sub_state == DISPENSE_DONE)
 	{
@@ -163,6 +164,7 @@ static dispense_state_t wait_for_dose(shared_data_t *shared, dispense_data_t *di
 {
 	// Wait for nxt dispense time to be reached
 	if (!time_reached(shared->nxt_dispense_stamp)) return WAIT_FOR_DOSE;
+	// Calculate steps to prevent losing them overtime
 	uint32_t steps_to_turn = (shared->cur_slot+ 1) * shared->motor_status.steps_per_rev / SLOT_COUNT
 														- (shared->cur_slot * shared->motor_status.steps_per_rev) / SLOT_COUNT;
 	clear_event_queue();
@@ -190,11 +192,8 @@ static dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *di
 	{
 		if (event == EVENT_PIEZO)
 		{
-			printf("Pill dropped\n");
 			dispense_d->pills_dispensed++;
-			if (shared->cur_slot >= TURN_COUNT) return DISPENSE_DONE;
-			shared->nxt_dispense_stamp = delayed_by_ms(shared->nxt_dispense_stamp, DOSE_INTERVAL_MS);
-			return WAIT_FOR_DOSE; // Successfully dosed pills, go back to waiting
+			return check_slot(shared); // Successfully dosed pills, go back to waiting
 		}
 		return WAIT_FOR_DROP;
 	}
@@ -205,9 +204,21 @@ static dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *di
 	}
 	return WAIT_FOR_DROP;
 }
+
+// Checks if current slot is 7, if not delays next dose
+static dispense_state_t check_slot(shared_data_t *shared)
+{
+	// Check if that pill was the last one
+	if (shared->cur_slot >= TURN_COUNT) return DISPENSE_DONE;
+	// If not, then move time, and wait for next dose
+	shared->nxt_dispense_stamp = delayed_by_ms(shared->nxt_dispense_stamp, DOSE_INTERVAL_MS);
+	return WAIT_FOR_DOSE;
+}
+
+// Blink state when pill is not recognized to have been dropped
 static dispense_state_t blink(shared_data_t *shared, dispense_data_t *dispense_d)
 {
 	if (blink_n_times(LED2_PIN, BLINK_OUT_OF_PILLS))
-		return DISPENSE_DONE;
+		return check_slot(shared);
 	return BLINK;
 }

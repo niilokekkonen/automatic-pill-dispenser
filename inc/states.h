@@ -7,7 +7,8 @@
 #include <stdint.h>
 #include "motor.h"
 
-#define PILL_DROP_TIME_MS 200 // Approximated using s = 1/2gt^2
+// Dispense state constants
+#define PILL_DROP_TIME_MS 200 // Approximated using s = 1/2gt^2 (solved for t)
 #define DOSE_INTERVAL_MS 30000 // ms, interval between doses
 #define SLOT_COUNT 8 // Slots in the wheel
 #define TURN_COUNT 7 // one is used for calibration

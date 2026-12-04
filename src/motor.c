@@ -65,7 +65,8 @@ bool start_motor(motor_state_t *motor_state, uint32_t steps, uint32_t direction,
 	return true;
 }
 
-// Moves the stepper motor according to the data in motor_state_t struct
+// Updates the stepper motor according to the data in motor_state_t struct
+// Uses next step time to see if it needs to move.
 void update_motor(motor_state_t *motor_state)
 {
 	// Return if motor is NOT running or the time to next step has not been reached
@@ -80,6 +81,8 @@ void update_motor(motor_state_t *motor_state)
 	if (motor_state->steps_left == 0) {motor_state->running = false;}
 }
 
+// Checks if motor is running or not
+// Returns true if running, else false
 bool is_motor_running(const motor_state_t *motor_state)
 {
 	return motor_state->running;

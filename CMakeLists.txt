@@ -50,6 +50,9 @@ add_executable(${PROJECT_NAME}
         inc/init.h
         src/eeprom.c
         inc/eeprom.h
+        src/storage.c
+        inc/storage.h
+        inc/saved_data.h
 )
 
 

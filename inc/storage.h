@@ -18,6 +18,6 @@
 #define EEPROM_SAVED_END_ADDR 0x7FFF
 
 
-bool eeprom_read(void *data, size_t data_len, uint16_t address);
-bool eeprom_write(const void *data, size_t data_len, uint16_t address);
+bool storage_read(void *data, size_t data_len, uint16_t address);
+bool storage_write(const void *data, size_t data_len, uint16_t address);
 #endif //MOLLY_MACHINE_STORE_H

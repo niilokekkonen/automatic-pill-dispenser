@@ -6,6 +6,8 @@
 #define MOLLY_MACHINE_SAVED_DATA_H
 #include "pico/stdlib.h"
 #include <assert.h>
+
+#define DATA_BYTES 10
 typedef struct
 {
 	int16_t offset;
@@ -17,7 +19,8 @@ typedef struct
 	uint8_t pills_dispensed;
 }saved_data_t;
 
-// Check that struct size is accurate (10 bytes, compiler padding according to  biggest type in struct int16_t)
-// The struct easily fits to one page 64 bytes
-static_assert(sizeof(saved_data_t) == 10, "Struct size mismatch");
+
+// Check that struct size is accurate
+// 10 bytes, compiler adds padding according to biggest type in struct uint/int16_t
+static_assert(sizeof(saved_data_t) == DATA_BYTES, "Struct size mismatch");
 #endif //MOLLY_MACHINE_SAVED_DATA_H

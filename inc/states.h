@@ -13,6 +13,9 @@
 #define SLOT_COUNT 8 // Slots in the wheel
 #define TURN_COUNT 7 // one is used for calibration
 
+#define LED_ON 1
+#define LED_OFF 0
+
 
 // States for whole machine
 typedef enum state_t

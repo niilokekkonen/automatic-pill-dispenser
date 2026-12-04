@@ -6,11 +6,16 @@
 #define MOLLY_MACHINE_INPUT_H
 
 #include "events.h"
+#include <stdbool.h>
 
 #define BTN_DEBOUNCE_US 50000
 #define OPT_SENSOR_GPIO 28
 
+// piezo and button interrupts
 void init_input(void);
-
+// Turns the opto fork interrupt on or off, used by the recovery calibration
+void opto_fork_irq_enable(bool enable);
+// Resets both opto fork edge flags
+void opto_fork_clear_edges(void);
 #endif
 

@@ -100,6 +100,21 @@ state_t calib(shared_data_t *shared)
 	return WAIT_AFTR_CALIB;
 }
 
+// Recovery calibration after power loss during dispense
+// Centers the wheel on the opto fork, then waits for the button like after a normal calib
+state_t recovery(shared_data_t *shared)
+{
+	// Drop old button and piezo events
+	clear_event_queue();
+	printf("[RECOVERY 1] starting recovery_calib\n");
+	// Find the fork and move to its center
+	recovery_calib(shared);
+	// The wheel is at the center, so slot position starts from 0
+	shared->cur_slot = 0;
+	printf("[RECOVERY 2] done\n");
+	return WAIT_AFTR_CALIB; // return to wait after calib ?
+}
+
 // Inits the dispense settings before dispensing
 // Returns true if init was successful
 // Returns false if steps_per_rev is 0 or less (not calibrated)

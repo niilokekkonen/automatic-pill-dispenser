@@ -20,6 +20,7 @@ typedef enum state_t
 	CALIB,
 	WAIT_AFTR_CALIB,
 	DISPENSE,
+	RECOVERY,
 } state_t;
 
 // Substates for dispense logic
@@ -48,4 +49,5 @@ state_t wait_aftr_calib(void);
 
 state_t dispense(shared_data_t *shared);
 bool init_dispense(shared_data_t *shared);
+state_t recovery(shared_data_t *shared); // added recovery state
 #endif //MOLLY_MACHINE_STATES_H

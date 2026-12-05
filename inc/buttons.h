@@ -6,6 +6,7 @@
 #define MOLLY_MACHINE_BUTTONS_H
 #include "hardware/gpio.h"
 
+// Button constants
 #define SW0_PIN 9
 #define SW1_PIN 8
 #define SW2_PIN 7

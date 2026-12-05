@@ -48,9 +48,18 @@ add_executable(${PROJECT_NAME}
         inc/motor.h
         src/init.c
         inc/init.h
+        src/recovery.c
+        inc/recovery.h
         src/lora.c
         inc/lora.h
         inc/secrets.h
+        src/eeprom.c
+        inc/eeprom.h
+        src/storage.c
+        inc/storage.h
+        inc/saved_data.h
+        src/log.c
+        inc/log.h
 )
 
 

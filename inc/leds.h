@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include "hardware/gpio.h"
 
+// LED constants
 #define BLINK_TIMEOUT_US 500000 // 500 ms
 
 #define LED1_PIN 20

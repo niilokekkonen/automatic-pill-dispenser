@@ -6,6 +6,7 @@
 #include "states.h"
 #include "stdio.h"
 #include "motor.h"
+#include "eeprom.h"
 #include "init.h"
 #include "lora.h"
 #include "piezo.h"
@@ -23,7 +24,7 @@ int main()
 	stdio_init_all();
 	init_inp_out();
 
-	start_lora();
+	//start_lora();
 	printf("piezo init: func=%d dir=%d pu=%d val=%d\n",
 	       gpio_get_function(PIEZO_PIN),
 	       gpio_get_dir(PIEZO_PIN),
@@ -35,7 +36,7 @@ int main()
 		switch (shared_data.cur_state)
 		{
 			case BOOT:
-				shared_data.cur_state = boot(); // Update the state if btn pressed
+				shared_data.cur_state = boot(&shared_data); // Update the state if btn pressed
 				if (shared_data.cur_state == CALIB) clear_event_queue();
 				break;
 			case CALIB:
@@ -52,6 +53,9 @@ int main()
 			case DISPENSE:
 				shared_data.cur_state = dispense(&shared_data);
 				break;
+			case RECOVERY:
+				shared_data.cur_state = recovery(&shared_data);
+				break;
 		}
 	}
 }
@@ -59,11 +63,12 @@ int main()
 // Init all input and output
 static void init_inp_out(void)
 {
-	init_events();
-	init_buttons(BTN_MASK);
-	init_leds(LED_MASK);
-	init_optofork();
-	init_motor();
-	init_piezo();
-	init_input();
+    init_events();
+    init_buttons(BTN_MASK);
+    init_leds(LED_MASK);
+    init_optofork();
+    init_motor();
+    init_piezo();
+    setup_i2c(i2c0, I2C_BITRATE_HZ, I2C0_SDA_PIN, I2C0_SCL_PIN);
+    init_input();
 }

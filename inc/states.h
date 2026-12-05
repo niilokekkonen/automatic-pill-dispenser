@@ -7,10 +7,14 @@
 #include <stdint.h>
 #include "motor.h"
 
-#define PILL_DROP_TIME_MS 200 // Approximated using s = 1/2gt^2
+// Dispense state constants
+#define PILL_DROP_TIME_MS 200 // Approximated using s = 1/2gt^2 (solved for t)
 #define DOSE_INTERVAL_MS 30000 // ms, interval between doses
 #define SLOT_COUNT 8 // Slots in the wheel
 #define TURN_COUNT 7 // one is used for calibration
+
+#define LED_ON 1
+#define LED_OFF 0
 
 
 // States for whole machine
@@ -20,6 +24,7 @@ typedef enum state_t
 	CALIB,
 	WAIT_AFTR_CALIB,
 	DISPENSE,
+	RECOVERY,
 } state_t;
 
 // Substates for dispense logic
@@ -43,10 +48,11 @@ typedef struct shared_data
 } shared_data_t;
 
 
-state_t boot(void);
+state_t boot(shared_data_t *shared);
 state_t calib(shared_data_t *shared);
 state_t wait_aftr_calib(void);
 
 state_t dispense(shared_data_t *shared);
 bool init_dispense(shared_data_t *shared);
+state_t recovery(shared_data_t *shared); // added recovery state
 #endif //MOLLY_MACHINE_STATES_H

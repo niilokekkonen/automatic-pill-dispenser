@@ -8,6 +8,7 @@
 #include "calib.h"
 #include "events.h"
 #include "leds.h"
+#include "log.h"
 #include "pico/time.h"
 #include "stdio.h"
 #include "saved_data.h"
@@ -337,4 +338,21 @@ static void restore_config(shared_data_t *shared, const saved_data_t *dev_conf, 
 	shared->motor_status.offset = dev_conf->offset;
 }
 
+// Builds the status message once, prints it and writes it to the log.
+// label = text before the state, e.g. "Boot" or "Change"
+static void report(const char *label, uint8_t led_state)
+{
+	if (label == NULL) return;
+	char msg[LOG_MSG_BUF];
+	unsigned seconds = (unsigned) (time_us_64() / 1000000);
+	int len = snprintf(msg, sizeof(msg), "%s Time since startup %us LEDs %d%d%d", label, seconds,
+						 (led_state >> 0) & 1, (led_state >> 1) & 1, (led_state >> 2) & 1);
+	if (len <= 0 || (size_t) len + 1 >= sizeof(msg))
+	{
+		printf("Message build failed or too long\n");
+		return;
+	}
+	printf("%s\n", msg);
+	if (!log_write((const uint8_t *) msg, (size_t) len + 1)) printf("Failed to write log\n");
+}
 

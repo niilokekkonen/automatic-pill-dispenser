@@ -47,7 +47,7 @@ typedef struct shared_data
 } shared_data_t;
 
 
-state_t boot(void);
+state_t boot(shared_data_t *shared);
 state_t calib(shared_data_t *shared);
 state_t wait_aftr_calib(void);
 

@@ -23,27 +23,63 @@ typedef struct
 
 
 // Substate machine functions
-static dispense_state_t wait_for_dose(shared_data_t *shared, dispense_data_t *dispense_d, saved_data_t *dev_conf);
+static dispense_state_t wait_for_dose(shared_data_t *shared, saved_data_t *dev_conf);
 static dispense_state_t turning(shared_data_t *shared, dispense_data_t *dispense_d, saved_data_t *dev_conf);
 static dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *dispense_d, saved_data_t *dev_conf);
-static dispense_state_t blink(shared_data_t *shared, dispense_data_t *dispense_d, saved_data_t *dev_conf);
+static dispense_state_t blink(shared_data_t *shared);
 static dispense_state_t check_slot(shared_data_t *shared);
 
 static bool save_device_data(const saved_data_t *dev_conf);
 static bool load_device_data(saved_data_t *dev_conf);
 
 static void empty_config(saved_data_t *dev_conf);
-static void update_config(const shared_data_t *shared, saved_data_t *dev_conf, uint8_t turning);
+static void update_config(const shared_data_t *shared, saved_data_t *dev_conf,
+													const dispense_data_t *disp_d, uint8_t turning);
+static void restore_config(shared_data_t *shared, const saved_data_t *dev_conf,
+                           dispense_data_t *disp_d);
+static state_t load_at_boot(shared_data_t *shared, saved_data_t *dev_conf);
 
 
 static dispense_data_t dispense_data; // Dispense state data
 
 static saved_data_t saved_data; // Data which is saved to EEPROM
 
+// Tries loading device data from EEPROM,
+// IF it fails return calib, else continue program where left off
+static state_t load_at_boot(shared_data_t *shared, saved_data_t *dev_conf)
+{
+	if (!load_device_data(dev_conf))
+	{ // If no state is found on EEPROM, set safe initial values
+		empty_config(dev_conf);
+		return BOOT;
+	}
+	if (dev_conf->main_state != DISPENSE) return BOOT;
+	if (dev_conf->main_state == DISPENSE && !dev_conf->turning)
+	{
+		restore_config(shared, dev_conf, &dispense_data);
+		shared->nxt_dispense_stamp = delayed_by_ms(get_absolute_time(), DOSE_INTERVAL_MS);
+		return DISPENSE;
+	}
+	// TODO: add calib between power down here (replace return -> CALIB <- to between power down calib)
+	if (dev_conf->main_state == DISPENSE && dev_conf->turning) return CALIB;
+	return BOOT;
+}
+
 // Boot state
 // Return next state(calib if btn pressed) else stays in boot
-state_t boot(void)
+state_t boot(shared_data_t *shared)
 {
+	static uint8_t boot_checked = 0; // 1 = checked, 0 = !checked
+	if (!boot_checked)
+	{
+		boot_checked = 1;
+		state_t next_state = load_at_boot(shared, &saved_data);
+		if (next_state != BOOT)
+		{
+			set_led(LED1_PIN, LED_OFF);
+			return next_state;
+		}
+	}
 	blink_led(LED1_PIN);
 	event_t event;
 	if (remove_event(&event))
@@ -53,8 +89,7 @@ state_t boot(void)
 			set_led(LED1_PIN, LED_OFF);
 			return CALIB;
 		}
-	}
-	return BOOT;
+	} return BOOT;
 }
 
 // Waits for btn after calib
@@ -120,12 +155,12 @@ state_t calib(shared_data_t *shared)
 bool init_dispense(shared_data_t *shared)
 {
 	if (shared->motor_status.steps_per_rev == 0) return false;
-	update_config(shared, &saved_data, 0); // Init saved config
 	dispense_data.drop_timeout = nil_time; // Reset drop timeout
 	dispense_data.pills_dispensed = 0;
 	dispense_data.sub_state = WAIT_FOR_DOSE;
 	shared->cur_slot = 0;
 	shared->nxt_dispense_stamp = get_absolute_time();
+	update_config(shared, &saved_data, &dispense_data, 0); // Init saved config
 	if (save_device_data(&saved_data)) return true;
 	return false;
 }
@@ -137,7 +172,7 @@ state_t dispense(shared_data_t *shared)
 	switch (dispense_data.sub_state)
 	{
 		case WAIT_FOR_DOSE:
-			dispense_data.sub_state = wait_for_dose(shared, &dispense_data, &saved_data);
+			dispense_data.sub_state = wait_for_dose(shared, &saved_data);
 			break;
 		case TURNING:
 			dispense_data.sub_state = turning(shared, &dispense_data, &saved_data);
@@ -146,7 +181,7 @@ state_t dispense(shared_data_t *shared)
 			dispense_data.sub_state = wait_for_drop(shared, &dispense_data, &saved_data);
 			break;
 		case BLINK:
-			dispense_data.sub_state = blink(shared, &dispense_data, &saved_data);
+			dispense_data.sub_state = blink(shared);
 			break;
 		case DISPENSE_DONE:
 			break; // Empty state to handle it later
@@ -155,13 +190,15 @@ state_t dispense(shared_data_t *shared)
 	{
 		// TODO: indicator for out of pills
 		clear_event_queue();
+		update_config(shared, &saved_data, &dispense_data, 0);
+		if (!save_device_data(&saved_data)) printf("Failed to save device config\n");
 		return BOOT;
 	}
 	return DISPENSE;
 }
 
 // Substate function definitions
-static dispense_state_t wait_for_dose(shared_data_t *shared, dispense_data_t *dispense_d, saved_data_t *dev_conf)
+static dispense_state_t wait_for_dose(shared_data_t *shared, saved_data_t *dev_conf)
 {
 	set_led(LED1_PIN, LED_OFF);
 	// Wait for nxt dispense time to be reached
@@ -172,8 +209,13 @@ static dispense_state_t wait_for_dose(shared_data_t *shared, dispense_data_t *di
 	clear_event_queue();
 	bool started_motor = start_motor(&shared->motor_status, steps_to_turn,
 								MOTOR_CW, NORMAL_SPEED);
-	if (started_motor) return TURNING;
-	return WAIT_FOR_DOSE;
+	if (started_motor)
+	{
+		update_config(shared, dev_conf, &dispense_data, 1); // Starting to turn, save that
+		if (!save_device_data(dev_conf)) printf("Failed to save device config\n");
+		return TURNING;
+	}
+		return WAIT_FOR_DOSE;
 }
 
 // updates motor step, and delays next drop timeout
@@ -183,8 +225,8 @@ static dispense_state_t turning(shared_data_t *shared, dispense_data_t *dispense
 	update_motor(&shared->motor_status);
 	if (is_motor_running(&shared->motor_status)) return TURNING;
 	shared->cur_slot++;
-	dev_conf->turning = 0;
-	dev_conf->cur_slot = shared->cur_slot;
+	update_config(shared, dev_conf, dispense_d, 0); // stopping turn
+	if (!save_device_data(dev_conf)) printf("Failed to save device config\n");
 	// start the drop timeout to wait for pill drop
 	dispense_d->drop_timeout = delayed_by_ms(get_absolute_time(), PILL_DROP_TIME_MS);
 	return WAIT_FOR_DROP;
@@ -200,6 +242,8 @@ static dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *di
 		{
 			set_led(LED1_PIN, LED_ON); // Indicate pill drop
 			dispense_d->pills_dispensed++;
+			update_config(shared, dev_conf, dispense_d, 0);
+			if (!save_device_data(dev_conf)) printf("Failed to save device config\n");
 			return check_slot(shared); // Successfully dosed pills, go back to wait for next dose
 		}
 		return WAIT_FOR_DROP;
@@ -227,7 +271,7 @@ static dispense_state_t check_slot(shared_data_t *shared)
 // Blink state when pill is not recognized to have been dropped
 // Returns blink until all blinks have been blinked
 // Then continues to wait for dose or dispense done
-static dispense_state_t blink(shared_data_t *shared, dispense_data_t *dispense_d, saved_data_t *dev_conf)
+static dispense_state_t blink(shared_data_t *shared)
 {
 	if (blink_n_times(LED2_PIN, BLINK_OUT_OF_PILLS))
 		return check_slot(shared);
@@ -263,13 +307,28 @@ static void empty_config(saved_data_t *dev_conf)
 	dev_conf->pills_dispensed = 0;
 }
 // updates saved data with proper values when starting dispense mode
-static void update_config(const shared_data_t *shared, saved_data_t *dev_conf, const uint8_t turning)
+static void update_config(const shared_data_t *shared, saved_data_t *dev_conf, const dispense_data_t *disp_d, const uint8_t turning)
 {
+	if (shared == NULL || dev_conf == NULL || disp_d == NULL) return;
 	dev_conf->cur_slot = shared->cur_slot;
-	dev_conf->main_state = DISPENSE;
-	dev_conf->dispense_state = dispense_data.sub_state;
-	dev_conf->pills_dispensed = dispense_data.pills_dispensed;
+	dev_conf->main_state = shared->cur_state;
+	dev_conf->dispense_state = disp_d->sub_state;
+	dev_conf->pills_dispensed = disp_d->pills_dispensed;
 	dev_conf->turning = turning;
 	dev_conf->steps_per_rev = shared->motor_status.steps_per_rev;
 	dev_conf->offset = shared->motor_status.offset;
 }
+
+// Restores config from EEPROM struct back to shared data struct
+static void restore_config(shared_data_t *shared, const saved_data_t *dev_conf, dispense_data_t *disp_d)
+{
+	if (shared == NULL || dev_conf == NULL || disp_d == NULL) return;
+	shared->cur_slot = dev_conf->cur_slot;
+	shared->cur_state = dev_conf->main_state;
+	disp_d->sub_state = dev_conf->dispense_state;
+	disp_d->pills_dispensed = dev_conf->pills_dispensed;
+	shared->motor_status.steps_per_rev = dev_conf->steps_per_rev;
+	shared->motor_status.offset = dev_conf->offset;
+}
+
+

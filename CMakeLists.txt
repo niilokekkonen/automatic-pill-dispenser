@@ -57,6 +57,8 @@ add_executable(${PROJECT_NAME}
         inc/lora.h
         inc/secrets.h
         inc/secrets.h
+        src/log.c
+        inc/log.h
 )
 
 

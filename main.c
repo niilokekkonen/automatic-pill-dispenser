@@ -36,7 +36,7 @@ int main()
 		switch (shared_data.cur_state)
 		{
 			case BOOT:
-				shared_data.cur_state = boot(); // Update the state if btn pressed
+				shared_data.cur_state = boot(&shared_data); // Update the state if btn pressed
 				if (shared_data.cur_state == CALIB) clear_event_queue();
 				break;
 			case CALIB:

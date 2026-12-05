@@ -61,12 +61,17 @@ static state_t load_at_boot(shared_data_t *shared, saved_data_t *dev_conf)
 		return DISPENSE;
 	}
 	// TODO: add calib between power down here (replace return -> CALIB <- to between power down calib)
-	if (dev_conf->main_state == DISPENSE && dev_conf->turning) return CALIB;
-	return BOOT;
+	if (dev_conf->main_state == DISPENSE && dev_conf->turning)
+	{
+		restore_config(shared, dev_conf, &dispense_data);
+		return CALIB;
+	}
+		return BOOT;
 }
 
 // Boot state
-// Return next state(calib if btn pressed) else stays in boot
+// Returns calib/boot if EEPROM has no data
+// If EEPROM has data returns state to go back to
 state_t boot(shared_data_t *shared)
 {
 	static uint8_t boot_checked = 0; // 1 = checked, 0 = !checked
@@ -306,6 +311,7 @@ static void empty_config(saved_data_t *dev_conf)
 	dev_conf->cur_slot = 0;
 	dev_conf->pills_dispensed = 0;
 }
+
 // updates saved data with proper values when starting dispense mode
 static void update_config(const shared_data_t *shared, saved_data_t *dev_conf, const dispense_data_t *disp_d, const uint8_t turning)
 {

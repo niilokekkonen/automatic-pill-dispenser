@@ -24,7 +24,7 @@ int main()
 	stdio_init_all();
 	init_inp_out();
 
-	start_lora();
+	//start_lora();
 	printf("piezo init: func=%d dir=%d pu=%d val=%d\n",
 	       gpio_get_function(PIEZO_PIN),
 	       gpio_get_dir(PIEZO_PIN),
@@ -52,6 +52,9 @@ int main()
 				break;
 			case DISPENSE:
 				shared_data.cur_state = dispense(&shared_data);
+				break;
+			case RECOVERY:
+				shared_data.cur_state = recovery(&shared_data);
 				break;
 		}
 	}

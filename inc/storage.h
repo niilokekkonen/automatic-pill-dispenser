@@ -13,7 +13,7 @@
 #define EEPROM_LOG_START_ADDR 0x00 // Start from beginning
 #define EEPROM_LOG_END_ADDR 0x3FFF
 
-// EEPROM addresses reserved for device data
+// EEPROM addresses reserved for device data (device_data_t struct)
 #define DEVICE_STATE_START_ADDR 0x7FC0
 #define DEVICE_STATE_END_ADDR 0x7FFF
 

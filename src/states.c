@@ -14,7 +14,7 @@
 #include "saved_data.h"
 #include "storage.h"
 #include "recovery.h"
-#include "storage.h"
+#include "eeprom.h"
 
 // Sub state machine for dispense logic
 typedef struct
@@ -41,6 +41,7 @@ static void update_config(const shared_data_t *shared, saved_data_t *dev_conf,
 static void restore_config(shared_data_t *shared, const saved_data_t *dev_conf,
                            dispense_data_t *disp_d);
 static state_t load_at_boot(shared_data_t *shared, saved_data_t *dev_conf);
+static void report(const char *label, const char *detail);
 
 
 static dispense_data_t dispense_data; // Dispense state data
@@ -63,12 +64,11 @@ static state_t load_at_boot(shared_data_t *shared, saved_data_t *dev_conf)
 		shared->nxt_dispense_stamp = delayed_by_ms(get_absolute_time(), DOSE_INTERVAL_MS);
 		return DISPENSE;
 	}
-	// TODO: add calib between power down here (replace return -> CALIB <- to between power down calib)
 	if (dev_conf->main_state == DISPENSE && dev_conf->turning)
 	{
 		restore_config(shared, dev_conf, &dispense_data);
 		shared->nxt_dispense_stamp = delayed_by_ms(get_absolute_time(), DOSE_INTERVAL_MS);
-		return CALIB;
+		return RECOVERY;
 	}
 		return BOOT;
 }
@@ -82,10 +82,14 @@ state_t boot(shared_data_t *shared)
 	if (!boot_checked)
 	{
 		boot_checked = 1;
+		report(BOOT_LABEL, STATE_BOOT);
 		state_t next_state = load_at_boot(shared, &saved_data);
 		if (next_state != BOOT)
 		{
 			set_led(LED1_PIN, LED_OFF);
+			if (next_state == RECOVERY) report(RECOVERY_LABEL,
+				STATE_RECOVERY);
+			else report(CHANGE_LABEL, STATE_DISPENSE);
 			return next_state;
 		}
 	}
@@ -96,6 +100,7 @@ state_t boot(shared_data_t *shared)
 		if (event == EVENT_SW0)
 		{
 			set_led(LED1_PIN, LED_OFF);
+			report(CHANGE_LABEL, STATE_CALIB);
 			return CALIB;
 		}
 	} return BOOT;
@@ -111,6 +116,7 @@ state_t wait_aftr_calib(void)
 		if (event == EVENT_SW1)
 		{
 			set_led(LED2_PIN, LED_OFF);
+			report(CHANGE_LABEL, STATE_DISPENSE);
 			return DISPENSE;
 		}
 	}
@@ -179,7 +185,7 @@ state_t recovery(shared_data_t *shared)
 	clear_event_queue();
 	printf("[RECOVERY 1] reading saved data\n");
 	// Read the record, the CRC is checked inside storage_read
-	if (!storage_read(&saved, sizeof(saved), EEPROM_SAVED_START_ADDR))
+	if (!storage_read(&saved, sizeof(saved), DEVICE_STATE_START_ADDR))
 	{
 		printf("[RECOVERY] EEPROM read failed, going to boot\n");
 		return BOOT;
@@ -273,6 +279,7 @@ state_t dispense(shared_data_t *shared)
 		update_config(shared, &saved_data, &dispense_data, 0);
 		saved_data.main_state = BOOT;
 		if (!save_device_data(&saved_data)) printf("Failed to save device config\n");
+		report(CHANGE_LABEL, EVENT_DISPENSER_EMPTY);
 		return BOOT;
 	}
 	return DISPENSE;
@@ -325,6 +332,7 @@ static dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *di
 			dispense_d->pills_dispensed++;
 			update_config(shared, dev_conf, dispense_d, 0);
 			if (!save_device_data(dev_conf)) printf("Failed to save device config\n");
+			report(CHANGE_LABEL, EVENT_PILL_DISPENSED);
 			return check_slot(shared); // Successfully dosed pills, go back to wait for next dose
 		}
 		return WAIT_FOR_DROP;
@@ -332,6 +340,7 @@ static dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *di
 	if (time_reached(dispense_d->drop_timeout))
 	{
 		set_led(LED2_PIN, LED_OFF);
+		report(CHANGE_LABEL, EVENT_PILL_NOT_DISPENSED);
 		return BLINK;
 	}
 	return WAIT_FOR_DROP;
@@ -415,13 +424,12 @@ static void restore_config(shared_data_t *shared, const saved_data_t *dev_conf, 
 
 // Builds the status message once, prints it and writes it to the log.
 // label = text before the state, e.g. "Boot" or "Change"
-static void report(const char *label, uint8_t led_state)
+static void report(const char *label, const char *detail)
 {
 	if (label == NULL) return;
 	char msg[LOG_MSG_BUF];
 	const unsigned seconds = (unsigned) (time_us_64() / 1000000);
-	int len = snprintf(msg, sizeof(msg), "%s Time since startup %us LEDs %d%d%d", label, seconds,
-						 (led_state >> 0) & 1, (led_state >> 1) & 1, (led_state >> 2) & 1);
+	int len = snprintf(msg, sizeof(msg), "%s %s %us", label, detail, seconds);
 	if (len <= 0 || (size_t) len + 1 > sizeof(msg))
 	{
 		printf("Message build failed or too long\n");

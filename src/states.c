@@ -13,6 +13,8 @@
 #include "stdio.h"
 #include "saved_data.h"
 #include "storage.h"
+#include "recovery.h"
+#include "storage.h"
 
 // Sub state machine for dispense logic
 typedef struct
@@ -154,6 +156,77 @@ state_t calib(shared_data_t *shared)
 	}
 	printf("[CALIB 9] returning DISPENSE\n");
 	return WAIT_AFTR_CALIB;
+}
+
+// Recovery after power loss during dispense
+// Centers the wheel on the opto fork, moves it
+// to correct slot and resumes dispensing:
+
+// Assumptions recovery() makes about dispense:
+// EEPROM record:
+// - It is saved BEFORE start_motor() of every turn, with turning = 1 and the OLD cur_slot
+// - It is saved when the turn ends (cur_slot already increased), with turning = 0 and
+//   dispense_state = WAIT_FOR_DROP
+// - It is saved when the pill drop has been handled, with dispense_state = WAIT_FOR_DOSE
+//   and the updated pills_dispensed
+// - correct Slot is N * steps_per_rev / SLOT_COUNT steps CW from the calibration slot (fork center)
+//   and slot 8 is the same place as slot 0
+state_t recovery(shared_data_t *shared)
+{
+	// Copy of the record that is read from EEPROM
+	saved_data_t saved;
+	// Drop old button and piezo events
+	clear_event_queue();
+	printf("[RECOVERY 1] reading saved data\n");
+	// Read the record, the CRC is checked inside storage_read
+	if (!storage_read(&saved, sizeof(saved), EEPROM_SAVED_START_ADDR))
+	{
+		printf("[RECOVERY] EEPROM read failed, going to boot\n");
+		return BOOT;
+	}
+	// One slot further if the power was lost in the middle of a turn
+	uint8_t target_slot = saved.cur_slot + saved.turning;
+	// Restore the values that init_dispense() normally sets up
+	shared->motor_status.steps_per_rev = saved.steps_per_rev;
+	shared->motor_status.offset = saved.offset;
+	printf("[RECOVERY 2] starting recovery_calib\n");
+	// Find the fork and move to its center, this is the calibration slot
+	recovery_calib(shared);
+	// Slot 8 is the same place as the center, so the modulo gives 0 steps for it
+	uint32_t steps_to_slot = (uint32_t) (target_slot % SLOT_COUNT) * saved.steps_per_rev / SLOT_COUNT;
+	printf("[RECOVERY 3] moving %u steps to slot %u\n", steps_to_slot, target_slot);
+	// Drop events from the sweep, a pill dropping during the move will still be seen
+	clear_event_queue();
+	// No move needed when the target is the calibration slot, start_motor refuses 0 steps
+	if (steps_to_slot > 0)
+	{
+		start_motor(&shared->motor_status, steps_to_slot, MOTOR_CW, NORMAL_SPEED);
+		// Wait until the wheel has reached the slot
+		while (is_motor_running(&shared->motor_status))
+		{
+			update_motor(&shared->motor_status);
+		}
+	}
+	// Wheel is now at the target slot
+	shared->cur_slot = target_slot;
+	dispense_data.pills_dispensed = saved.pills_dispensed;
+	bool wait_for_pill = saved.turning || saved.dispense_state == WAIT_FOR_DROP;
+	if (wait_for_pill)
+	{
+		// Queued piezo events are counted by wait_for_drop, no pill in time = blink
+		dispense_data.sub_state = WAIT_FOR_DROP;
+		dispense_data.drop_timeout = delayed_by_ms(get_absolute_time(), PILL_DROP_TIME_MS);
+		// check_slot() adds one dose interval (30 s) to this after the drop
+		shared->nxt_dispense_stamp = get_absolute_time();
+	}
+	else
+	{
+		// Wheel was resting, wait one full interval (30 s) before the next dose
+		dispense_data.sub_state = WAIT_FOR_DOSE;
+		shared->nxt_dispense_stamp = delayed_by_ms(get_absolute_time(), DOSE_INTERVAL_MS);
+	}
+	printf("[RECOVERY 4] done, resuming dispense\n");
+	return DISPENSE;
 }
 
 // Inits the dispense settings before dispensing

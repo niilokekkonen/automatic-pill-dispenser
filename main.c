@@ -60,12 +60,12 @@ int main()
 // Init all input and output
 static void init_inp_out(void)
 {
-	init_events();
-	init_buttons(BTN_MASK);
-	init_leds(LED_MASK);
-	init_optofork();
-	init_motor();
-	init_piezo();
-	setup_i2c(i2c0, I2C_BITRATE_HZ, I2C0_SDA_PIN, I2C0_SCL_PIN);
-	init_input();
+    init_events();
+    init_buttons(BTN_MASK);
+    init_leds(LED_MASK);
+    init_optofork();
+    init_motor();
+    init_piezo();
+    setup_i2c(i2c0, I2C_BITRATE_HZ, I2C0_SDA_PIN, I2C0_SCL_PIN);
+    init_input();
 }

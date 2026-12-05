@@ -8,6 +8,7 @@
 #include "motor.h"
 #include "eeprom.h"
 #include "init.h"
+#include "lora.h"
 #include "piezo.h"
 
 static void init_inp_out(void);
@@ -22,6 +23,8 @@ int main()
 	};
 	stdio_init_all();
 	init_inp_out();
+
+	start_lora();
 	printf("piezo init: func=%d dir=%d pu=%d val=%d\n",
 	       gpio_get_function(PIEZO_PIN),
 	       gpio_get_dir(PIEZO_PIN),

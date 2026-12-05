@@ -53,6 +53,9 @@ add_executable(${PROJECT_NAME}
         src/storage.c
         inc/storage.h
         inc/saved_data.h
+        src/lora.c
+        inc/lora.h
+        inc/secrets.h
 )
 
 

@@ -65,6 +65,7 @@ static state_t load_at_boot(shared_data_t *shared, saved_data_t *dev_conf)
 	if (dev_conf->main_state == DISPENSE && dev_conf->turning)
 	{
 		restore_config(shared, dev_conf, &dispense_data);
+		shared->nxt_dispense_stamp = delayed_by_ms(get_absolute_time(), DOSE_INTERVAL_MS);
 		return CALIB;
 	}
 		return BOOT;
@@ -197,6 +198,7 @@ state_t dispense(shared_data_t *shared)
 		// TODO: indicator for out of pills
 		clear_event_queue();
 		update_config(shared, &saved_data, &dispense_data, 0);
+		saved_data.main_state = BOOT;
 		if (!save_device_data(&saved_data)) printf("Failed to save device config\n");
 		return BOOT;
 	}
@@ -332,8 +334,8 @@ static void restore_config(shared_data_t *shared, const saved_data_t *dev_conf, 
 	if (shared == NULL || dev_conf == NULL || disp_d == NULL) return;
 	shared->cur_slot = dev_conf->cur_slot;
 	shared->cur_state = dev_conf->main_state;
-	disp_d->sub_state = dev_conf->dispense_state;
-	disp_d->pills_dispensed = dev_conf->pills_dispensed;
+	disp_d->sub_state = WAIT_FOR_DOSE;
+	disp_d->pills_dispensed = dev_conf->pills_dispensed; // Forcing the substate to be wait for dose, when restoring
 	shared->motor_status.steps_per_rev = dev_conf->steps_per_rev;
 	shared->motor_status.offset = dev_conf->offset;
 }
@@ -344,10 +346,10 @@ static void report(const char *label, uint8_t led_state)
 {
 	if (label == NULL) return;
 	char msg[LOG_MSG_BUF];
-	unsigned seconds = (unsigned) (time_us_64() / 1000000);
+	const unsigned seconds = (unsigned) (time_us_64() / 1000000);
 	int len = snprintf(msg, sizeof(msg), "%s Time since startup %us LEDs %d%d%d", label, seconds,
 						 (led_state >> 0) & 1, (led_state >> 1) & 1, (led_state >> 2) & 1);
-	if (len <= 0 || (size_t) len + 1 >= sizeof(msg))
+	if (len <= 0 || (size_t) len + 1 > sizeof(msg))
 	{
 		printf("Message build failed or too long\n");
 		return;

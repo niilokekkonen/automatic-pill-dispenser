@@ -9,7 +9,7 @@ static queue_t event_queue;
 // Init queue for irq handler
 void init_events(void)
 {
-	queue_init(&event_queue, sizeof(event_t), QUEUE_SIZE);
+	queue_init(&event_queue, sizeof(event_t), EVENT_QUEUE_SIZE);
 }
 
 // Tries to add event to queue

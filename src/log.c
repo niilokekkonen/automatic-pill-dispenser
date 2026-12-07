@@ -19,7 +19,7 @@ bool read_log_slot(size_t n, uint8_t *msg_buf, size_t msg_buf_len)
 {
 	if (msg_buf == NULL || n >= LOG_ENTRIES || msg_buf_len < LOG_MSG_BUF) return false;
 	if (!storage_read(msg_buf, LOG_MSG_BUF, EEPROM_LOG_START_ADDR + n * EEPROM_PAGE_BYTES)) return false;
-	msg_buf[msg_buf_len - 1] = '\0';
+	msg_buf[LOG_MSG_BUF - 1] = '\0';
 	return true;
 }
 
@@ -80,6 +80,7 @@ bool log_write(const uint8_t *msg_buf, size_t msg_buf_len)
 	{	// If no free slots erase slots
 		bool erased = erase_log();
 		if (!erased) return false; // Erasing log failed
+		
 		nxt_free_slot = 0;
 	}
 	uint8_t buf[LOG_MSG_BUF] = {0}; // Create 0 buffer

@@ -23,8 +23,8 @@ typedef enum
 
 bool poll_line(char *buf, size_t size, size_t *index, bool *overflow);
 cmd_parse_res_t parse_command(const char *line, command_t *cmd);
-void read_console_commands(const saved_data_t *saved);
-void print_state(const saved_data_t *saved);
+void read_console_commands();
+void print_state(void);
 
 
 #endif //MOLLY_MACHINE_COMMANDS_H

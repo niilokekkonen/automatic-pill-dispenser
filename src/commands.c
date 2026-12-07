@@ -8,6 +8,7 @@
 #include <string.h>
 #include "saved_data.h"
 #include "states.h"
+#include "storage.h"
 
 
 // Collects characters from stdin without blocking.
@@ -38,7 +39,7 @@ bool poll_line(char *buf, size_t size, size_t *index, bool *overflow)
 }
 
 // Interprets a command line. Writes the command to *cmd.
-// Returns CMD_PARSE_OK if the line is "read" or "erase", else CMD_PARSE_UNKNOWN
+// Returns CMD_PARSE_OK if the line is "read", "state" or "erase", else CMD_PARSE_UNKNOWN
 cmd_parse_res_t parse_command(const char *line, command_t *cmd)
 {
 	if (line == NULL || cmd == NULL) return CMD_PARSE_UNKNOWN;
@@ -68,22 +69,26 @@ void read_console_commands(void)
 	if (parse_command(line_buf, &cmd)  == CMD_PARSE_OK)
 	{
 		if (cmd == CMD_READ) log_print_all();
-		if (cmd == CMD_ERASE) erase_log();
-		if (cmd == CMD_READ_STATE) print_saved_data();
+		if (cmd == CMD_ERASE)
+		{
+			if (erase_log()) printf("Log erased\n");
+			else printf("Failed to erase log\n");
+		}
+		if (cmd == CMD_READ_STATE) print_state();
 	}
-	else printf("Unknown command\n");
+	else printf("Unknown command\nCommands: read, erase, state\n");
 }
 
-void print_state(const saved_data_t *saved)
+void print_state(void)
 {
-	if (saved == NULL) return;
-
+	saved_data_t check_data;
+	if (!load_device_data(&check_data)) printf("Failed to load device data\n");
 	printf("----SAVED STATE------\n");
-	printf("offset = %d\n", saved->offset);
-	printf("steps_per_rev = %u\n", saved->steps_per_rev);
-	printf("main_state = %u\n", saved->main_state);
-	printf("dispense_state = %u\n", saved->dispense_state);
-	printf("turning = %u\n", saved->turning);
-	printf("cur_slot = %u\n", saved->cur_slot);
-	printf("pills_dispensed = %u\n", saved->pills_dispensed);
+	printf("offset = %d\n", check_data.offset);
+	printf("steps_per_rev = %u\n", check_data.steps_per_rev);
+	printf("main_state = %u\n", check_data.main_state);
+	printf("dispense_state = %u\n", check_data.dispense_state);
+	printf("turning = %u\n", check_data.turning);
+	printf("cur_slot = %u\n", check_data.cur_slot);
+	printf("pills_dispensed = %u\n", check_data.pills_dispensed);
 }

@@ -35,7 +35,6 @@ static dispense_state_t blink(shared_data_t *shared);
 static dispense_state_t check_slot(shared_data_t *shared);
 
 static bool save_device_data(const saved_data_t *dev_conf);
-static bool load_device_data(saved_data_t *dev_conf);
 
 static void empty_config(saved_data_t *dev_conf);
 static void update_config(const shared_data_t *shared, saved_data_t *dev_conf,
@@ -342,7 +341,6 @@ static dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *di
 	{
 		if (event == EVENT_PIEZO)
 		{
-			set_led(LED1_PIN, LED_ON); // Indicate pill drop
 			dispense_d->pills_dispensed++;
 			update_config(shared, dev_conf, dispense_d, 0);
 			if (!save_device_data(dev_conf)) printf("Failed to save device config\n");
@@ -393,7 +391,7 @@ static bool save_device_data(const saved_data_t *dev_conf)
 // loads device data from EEPROM
 // Returns true if successful
 // Else false
-static bool load_device_data(saved_data_t *dev_conf)
+bool load_device_data(saved_data_t *dev_conf)
 {
 	return storage_read(dev_conf, sizeof(saved_data_t), DEVICE_STATE_START_ADDR);
 }
@@ -451,9 +449,4 @@ static void report(const char *label, const char *detail)
 	}
 	printf("%s\n", msg);
 	if (!log_write((const uint8_t *) msg, (size_t) len + 1)) printf("Failed to write log\n");
-}
-
-void print_saved_data(void)
-{
-	print_state(&saved_data);
 }

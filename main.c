@@ -34,7 +34,7 @@ int main()
 
 	while (true)
 	{
-		read_console_commands(); // Read console commands to read data from EEPROM
+		//read_console_commands(); // Read console commands to read data from EEPROM
 		switch (shared_data.cur_state)
 		{
 			case BOOT:

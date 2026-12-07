@@ -15,6 +15,7 @@
 #include "storage.h"
 #include "recovery.h"
 #include "eeprom.h"
+#include "lora.h"
 
 // Sub state machine for dispense logic
 typedef struct
@@ -47,6 +48,18 @@ static void report(const char *label, const char *detail);
 static dispense_data_t dispense_data; // Dispense state data
 
 static saved_data_t saved_data; // Data which is saved to EEPROM
+
+
+const char *state_to_str(state_t state) {
+	switch (state) {
+		case BOOT:    return "BOOT";
+		case CALIB: return "CALIB";
+		case WAIT_AFTR_CALIB:   return "WAIT_AFTR_CALIB";
+		case DISPENSE:    return "DISPENSE";
+		case RECOVERY:    return "RECOVERY";
+		default:            return "UNKNOWN";
+	}
+}
 
 // Tries loading device data from EEPROM,
 // IF it fails return calib, else continue program where left off

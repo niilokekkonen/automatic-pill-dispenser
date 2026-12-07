@@ -55,4 +55,6 @@ state_t wait_aftr_calib(void);
 state_t dispense(shared_data_t *shared);
 bool init_dispense(shared_data_t *shared);
 state_t recovery(shared_data_t *shared); // added recovery state
+const char *state_to_str(state_t state);
+
 #endif //MOLLY_MACHINE_STATES_H

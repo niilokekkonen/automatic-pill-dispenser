@@ -56,6 +56,7 @@ int read_version(void);
 char *read_deveui(void);
 
 bool send_message(const char *message);
+bool send_cur_state(state_t state);
 bool start_lora(void);
 
 #endif

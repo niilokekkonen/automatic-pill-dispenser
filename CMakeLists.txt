@@ -60,6 +60,8 @@ add_executable(${PROJECT_NAME}
         inc/saved_data.h
         src/log.c
         inc/log.h
+        src/commands.c
+        inc/commands.h
 )
 
 

@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "calib.h"
+#include "commands.h"
 #include "events.h"
 #include "leds.h"
 #include "log.h"
@@ -439,3 +440,7 @@ static void report(const char *label, const char *detail)
 	if (!log_write((const uint8_t *) msg, (size_t) len + 1)) printf("Failed to write log\n");
 }
 
+void print_saved_data(void)
+{
+	print_state(&saved_data);
+}

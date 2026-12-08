@@ -25,7 +25,7 @@ int main()
 	};
 	stdio_init_all();
 	init_inp_out();
-	state_t prev_state = INIT;
+	state_t prev_state = WAIT_AFTR_CALIB;
 
 	printf("piezo init: func=%d dir=%d pu=%d val=%d\n",
 	       gpio_get_function(PIEZO_PIN),

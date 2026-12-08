@@ -82,7 +82,11 @@ void read_console_commands(void)
 void print_state(void)
 {
 	saved_data_t check_data;
-	if (!load_device_data(&check_data)) printf("Failed to load device data\n");
+	if (!load_device_data(&check_data))
+	{
+		printf("Failed to load device data\n");
+		return; // prevent garbage. 
+	}
 	printf("----SAVED STATE------\n");
 	printf("offset = %d\n", check_data.offset);
 	printf("steps_per_rev = %u\n", check_data.steps_per_rev);

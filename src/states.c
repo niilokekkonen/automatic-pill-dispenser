@@ -170,11 +170,12 @@ state_t calib(shared_data_t *shared)
 	if (offset == INT16_MIN)
 	{
 		printf("[CALIB 8] ERROR: offset_correction failed (INT16_MIN)\n");
+		clear_event_queue();
+		return BOOT;
 	} else
 	{
 		shared->motor_status.offset = offset;
 	}
-	printf("");
 	printf("[CALIB 9] returning DISPENSE\n");
 
 	update_config(shared, &saved_data, &dispense_data, 0); // Init saved config
@@ -182,10 +183,13 @@ state_t calib(shared_data_t *shared)
 	printf("[CALIB 10] pasi returned: %d\n", pasi);
 	if (save_device_data(&saved_data)) {
 		return WAIT_AFTR_CALIB;
-	} else {
-		return INIT;
-	}
 
+	}
+	else
+	{
+		clear_event_queue();
+		return BOOT;
+	}
 }
 
 // Recovery after power loss during dispense
@@ -323,6 +327,7 @@ static dispense_state_t wait_for_dose(shared_data_t *shared, saved_data_t *dev_c
 								MOTOR_CW, NORMAL_SPEED);
 	if (started_motor)
 	{
+		dispense_data.sub_state = TURNING;
 		update_config(shared, dev_conf, &dispense_data, 1); // Starting to turn, save that
 		if (!save_device_data(dev_conf)) printf("Failed to save device config\n");
 		return TURNING;
@@ -337,6 +342,7 @@ static dispense_state_t turning(shared_data_t *shared, dispense_data_t *dispense
 	update_motor(&shared->motor_status);
 	if (is_motor_running(&shared->motor_status)) return TURNING;
 	shared->cur_slot++;
+	dispense_d->sub_state = WAIT_FOR_DROP;
 	update_config(shared, dev_conf, dispense_d, 0); // stopping turn
 	if (!save_device_data(dev_conf)) printf("Failed to save device config\n");
 	// start the drop timeout to wait for pill drop
@@ -353,16 +359,21 @@ static dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *di
 		if (event == EVENT_PIEZO)
 		{
 			dispense_d->pills_dispensed++;
+			dispense_state_t next = check_slot(shared);
+			dispense_d->sub_state = next;
 			update_config(shared, dev_conf, dispense_d, 0);
 			if (!save_device_data(dev_conf)) printf("Failed to save device config\n");
 			report(CHANGE_LABEL, EVENT_PILL_DISPENSED);
-			return check_slot(shared); // Successfully dosed pills, go back to wait for next dose
+			return next; // Successfully dosed pills, go back to wait for next dose
 		}
 		return WAIT_FOR_DROP;
 	}
 	if (time_reached(dispense_d->drop_timeout))
 	{
 		set_led(LED2_PIN, LED_OFF);
+		dispense_d->sub_state = BLINK;
+		update_config(shared, dev_conf, dispense_d, 0);
+		if (!save_device_data(dev_conf)) printf("Failed to save device config\n");
 		report(CHANGE_LABEL, EVENT_PILL_NOT_DISPENSED);
 		return BLINK;
 	}

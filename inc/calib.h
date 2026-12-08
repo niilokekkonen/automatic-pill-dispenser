@@ -20,8 +20,8 @@ typedef struct
 } offset_context_t;
 
 uint16_t calib_steps(shared_data_t* shared);
-static int steps_until_falling_edge(uint8_t* seq_index);
-static int steps_until_rising_edge(uint8_t* seq_index);
+int steps_until_falling_edge(uint8_t* seq_index);
+int steps_until_rising_edge(uint8_t* seq_index);
 static void steps_until_falling_edge_ccw(offset_context_t* ctx);
 static void return_to_edge(offset_context_t* ctx, int side);
 int16_t offset_correction(shared_data_t* shared);

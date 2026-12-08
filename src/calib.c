@@ -261,7 +261,7 @@ int16_t offset_correction(shared_data_t *shared) {
     printf("[OFFSET 10] left=%d right=%d correction=%d trimmed=%d\n", side_steps[0], side_steps[1], correction,
            trimmed_correction);
 
-    if (correction > 0) {
+    if (trimmed_correction > 0) {
         preload_ccw_edge(&ctx);
     }
     step_fixed(&ctx, move_dir, move_count, NORMAL_SPEED);

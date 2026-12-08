@@ -61,6 +61,7 @@ int main()
 					prev_state = cur_state;
 				}
 				shared_data.cur_state = wait_aftr_calib();
+				cur_state = shared_data.cur_state;
 				if (cur_state == DISPENSE && !init_dispense(&shared_data))
 				{
 					if (cur_state != prev_state) {

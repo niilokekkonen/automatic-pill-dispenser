@@ -25,6 +25,7 @@ int main()
 	};
 	stdio_init_all();
 	init_inp_out();
+	state_t prev_state = INIT;
 
 	printf("piezo init: func=%d dir=%d pu=%d val=%d\n",
 	       gpio_get_function(PIEZO_PIN),
@@ -34,33 +35,55 @@ int main()
 
 	while (true)
 	{
+		state_t cur_state = shared_data.cur_state;
+
 		read_console_commands(); // Read console commands to read data from EEPROM
-		switch (shared_data.cur_state)
+		switch (cur_state)
 		{
 			case BOOT:
-				send_cur_state(shared_data.cur_state);
+				if (cur_state != prev_state) {
+					send_cur_state(cur_state);
+					prev_state = cur_state;
+				}
 				shared_data.cur_state = boot(&shared_data); // Update the state if btn pressed
 				if (shared_data.cur_state == CALIB) clear_event_queue();
 				break;
 			case CALIB:
-				send_cur_state(shared_data.cur_state);
+				if (cur_state != prev_state) {
+					send_cur_state(cur_state);
+					prev_state = cur_state;
+				}
 				shared_data.cur_state = calib(&shared_data);
 				break;
 			case WAIT_AFTR_CALIB:
-				send_cur_state(shared_data.cur_state);
+				if (cur_state != prev_state) {
+					send_cur_state(cur_state);
+					prev_state = cur_state;
+				}
 				shared_data.cur_state = wait_aftr_calib();
-				if (shared_data.cur_state == DISPENSE && !init_dispense(&shared_data))
+				cur_state = shared_data.cur_state;
+				if (cur_state == DISPENSE && !init_dispense(&shared_data))
 				{
+					if (cur_state != prev_state) {
+						send_cur_state(cur_state);
+						prev_state = cur_state;
+					}
 					clear_event_queue();
 					shared_data.cur_state = BOOT; // If dispense init failed, then go back to boot
 				}
 				break;
 			case DISPENSE:
-				send_cur_state(shared_data.cur_state);
+				if (cur_state != prev_state) {
+					send_cur_state(cur_state);
+					prev_state = cur_state;
+				}
 				shared_data.cur_state = dispense(&shared_data);
 				break;
 			case RECOVERY:
-				send_cur_state(shared_data.cur_state);
+				if (cur_state != prev_state) {
+					send_cur_state(cur_state);
+					prev_state = cur_state;
+				}
 				shared_data.cur_state = recovery(&shared_data);
 				break;
 		}
@@ -78,5 +101,5 @@ static void init_inp_out(void)
     init_piezo();
     setup_i2c(i2c0, I2C_BITRATE_HZ, I2C0_SDA_PIN, I2C0_SCL_PIN);
     init_input();
-		//start_lora();
+	start_lora();
 }

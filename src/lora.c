@@ -1,7 +1,6 @@
 // Created by Jasper
 
 #include "lora.h"
-
 #include "states.h"
 
 static queue_t button_queue;

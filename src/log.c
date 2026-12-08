@@ -17,9 +17,9 @@ static bool slot_valid = false;
 // Returns true if succeeds
 bool read_log_slot(size_t n, uint8_t *msg_buf, size_t msg_buf_len)
 {
-	if (msg_buf == NULL || n >= LOG_ENTRIES || msg_buf_len == 0) return false;
-	if (!storage_read(msg_buf, msg_buf_len, EEPROM_LOG_START_ADDR + n * EEPROM_PAGE_BYTES)) return false;
-	msg_buf[msg_buf_len - 1] = '\0';
+	if (msg_buf == NULL || n >= LOG_ENTRIES || msg_buf_len < LOG_MSG_BUF) return false;
+	if (!storage_read(msg_buf, LOG_MSG_BUF, EEPROM_LOG_START_ADDR + n * EEPROM_PAGE_BYTES)) return false;
+	msg_buf[LOG_MSG_BUF - 1] = '\0';
 	return true;
 }
 
@@ -73,23 +73,25 @@ bool erase_log(void)
 bool log_write(const uint8_t *msg_buf, size_t msg_buf_len)
 {
 	if (msg_buf == NULL) return false;
-	if (msg_buf_len == 0 || msg_buf_len > MAX_LOG_ENTRY_LEN) return false;
+	if (msg_buf_len == 0 || msg_buf_len > LOG_MSG_BUF) return false;
 	size_t nxt_free_slot = 0;
 	bool free_slt_found = find_free_slot(&nxt_free_slot);
 	if (!free_slt_found)
 	{	// If no free slots erase slots
 		bool erased = erase_log();
 		if (!erased) return false; // Erasing log failed
+		
 		nxt_free_slot = 0;
 	}
-	if (!storage_write(msg_buf, msg_buf_len,
+	uint8_t buf[LOG_MSG_BUF] = {0}; // Create 0 buffer
+	memcpy(buf, msg_buf, msg_buf_len); // Copy message to log
+	if (!storage_write(buf, sizeof(buf),
 		EEPROM_LOG_START_ADDR + nxt_free_slot * EEPROM_PAGE_BYTES)) return false;
 	if (nxt_free_slot + 1 >= LOG_ENTRIES)
 	{
 		next_free_slot = 0;
 		slot_valid = false;
-	}
-	else
+	}else
 	{
 		next_free_slot = nxt_free_slot + 1;
 		slot_valid = true;
@@ -109,43 +111,4 @@ void log_print_all(void)
 		}
 		else return;
 	}
-}
-
-// Collects characters from stdin without blocking.
-// Call every loop round. Keeps state in buf/index/overflow between calls.
-// Returns true when a full line is ready in buf ('\0' terminated, CR/LF removed).
-// If the line was longer than the buffer, *overflow is true. The caller resets it after handling.
-bool poll_line(char *buf, size_t size, size_t *index, bool *overflow)
-{
-	if (buf == NULL || index == NULL || overflow == NULL || size < 2) return false;
-	bool line_done = false;
-	int c;
-	while (!line_done && (c = getchar_timeout_us(0)) != PICO_ERROR_TIMEOUT)
-	{
-		if (c == '\r' || c == '\n')
-		{
-			// Empty line (LF after CR) does nothing
-			if (*index > 0 || *overflow)
-			{
-				buf[*index] = '\0';
-				*index = 0;
-				line_done = true;
-			}
-		}
-		else if (*index < size - 1) buf[(*index)++] = (char) c;
-		else *overflow = true; // Line too long, drop the rest until line end
-	}
-	return line_done;
-}
-
-// Interprets a command line. Writes the command to *cmd.
-// Returns CMD_PARSE_OK if the line is "read" or "erase", else CMD_PARSE_UNKNOWN
-cmd_parse_res_t parse_command(const char *line, command_t *cmd)
-{
-	if (line == NULL || cmd == NULL) return CMD_PARSE_UNKNOWN;
-	*cmd = CMD_NONE;
-	if (strcmp(line, "read") == 0) *cmd = CMD_READ;
-	else if (strcmp(line, "erase") == 0) *cmd = CMD_ERASE;
-	else return CMD_PARSE_UNKNOWN;
-	return CMD_PARSE_OK;
 }

@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "calib.h"
+#include "commands.h"
 #include "events.h"
 #include "leds.h"
 #include "log.h"
@@ -34,7 +35,6 @@ static dispense_state_t blink(shared_data_t *shared);
 static dispense_state_t check_slot(shared_data_t *shared);
 
 static bool save_device_data(const saved_data_t *dev_conf);
-static bool load_device_data(saved_data_t *dev_conf);
 
 static void empty_config(saved_data_t *dev_conf);
 static void update_config(const shared_data_t *shared, saved_data_t *dev_conf,
@@ -75,7 +75,7 @@ static state_t load_at_boot(shared_data_t *shared, saved_data_t *dev_conf)
 	{
 		restore_config(shared, dev_conf, &dispense_data);
 		shared->nxt_dispense_stamp = delayed_by_ms(get_absolute_time(), DOSE_INTERVAL_MS);
-		return DISPENSE;
+		return RECOVERY;
 	}
 	if (dev_conf->main_state == DISPENSE && dev_conf->turning)
 	{
@@ -107,7 +107,7 @@ state_t boot(shared_data_t *shared)
 		}
 	}
 	blink_led(LED1_PIN);
-	event_t event;
+	event_t event = EVENT_NONE;
 	if (remove_event(&event))
 	{
 		if (event == EVENT_SW0)
@@ -123,7 +123,7 @@ state_t boot(shared_data_t *shared)
 state_t wait_aftr_calib(void)
 {
 	set_led(LED2_PIN, LED_ON);
-	event_t event;
+	event_t event = EVENT_NONE;
 	if (remove_event(&event))
 	{
 		if (event == EVENT_SW1)
@@ -147,9 +147,8 @@ state_t calib(shared_data_t *shared)
 
 	printf("[CALIB 3] calling blink_led\n");
 	blink_led(LED1_PIN);
-
 	printf("[CALIB 4] waiting for EVENT_SW0\n");
-	event_t event;
+	event_t event = EVENT_NONE;
 	clear_event_queue();
 	bool pressed = false;
 	while (pressed == false)
@@ -336,12 +335,11 @@ static dispense_state_t turning(shared_data_t *shared, dispense_data_t *dispense
 // Looks for time interval, if piezo is detected before pill dropped, else empty
 static dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *dispense_d, saved_data_t *dev_conf)
 {
-	event_t event;
+	event_t event = EVENT_NONE;
 	if (remove_event(&event))
 	{
 		if (event == EVENT_PIEZO)
 		{
-			set_led(LED1_PIN, LED_ON); // Indicate pill drop
 			dispense_d->pills_dispensed++;
 			update_config(shared, dev_conf, dispense_d, 0);
 			if (!save_device_data(dev_conf)) printf("Failed to save device config\n");
@@ -392,7 +390,7 @@ static bool save_device_data(const saved_data_t *dev_conf)
 // loads device data from EEPROM
 // Returns true if successful
 // Else false
-static bool load_device_data(saved_data_t *dev_conf)
+bool load_device_data(saved_data_t *dev_conf)
 {
 	return storage_read(dev_conf, sizeof(saved_data_t), DEVICE_STATE_START_ADDR);
 }
@@ -451,4 +449,3 @@ static void report(const char *label, const char *detail)
 	printf("%s\n", msg);
 	if (!log_write((const uint8_t *) msg, (size_t) len + 1)) printf("Failed to write log\n");
 }
-

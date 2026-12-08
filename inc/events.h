@@ -6,7 +6,7 @@
 #define MOLLY_MACHINE_EVENTS_H
 #include <stdbool.h>
 #include "pico/util/queue.h"
-#define QUEUE_SIZE 32
+#define EVENT_QUEUE_SIZE 32
 
 
 typedef enum
@@ -14,7 +14,7 @@ typedef enum
 	EVENT_SW0,
 	EVENT_SW1,
 	EVENT_PIEZO,
-
+	EVENT_NONE
 } event_t;
 
 

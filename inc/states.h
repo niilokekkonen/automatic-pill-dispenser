@@ -6,6 +6,7 @@
 #define MOLLY_MACHINE_STATES_H
 #include <stdint.h>
 #include "motor.h"
+#include "saved_data.h"
 
 // Dispense state constants
 #define PILL_DROP_TIME_MS 200 // Approximated using s = 1/2gt^2 (solved for t)
@@ -56,6 +57,8 @@ state_t wait_aftr_calib(void);
 state_t dispense(shared_data_t *shared);
 bool init_dispense(shared_data_t *shared);
 state_t recovery(shared_data_t *shared); // added recovery state
+void print_saved_data(void);
 const char *state_to_str(state_t state);
+bool load_device_data(saved_data_t *dev_conf);
 
 #endif //MOLLY_MACHINE_STATES_H

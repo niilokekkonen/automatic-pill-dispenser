@@ -1,5 +1,6 @@
 #include <pico/stdio.h>
 #include "buttons.h"
+#include "commands.h"
 #include "events.h"
 #include "input.h"
 #include "leds.h"
@@ -8,6 +9,7 @@
 #include "motor.h"
 #include "eeprom.h"
 #include "init.h"
+#include "log.h"
 #include "lora.h"
 #include "piezo.h"
 
@@ -37,6 +39,8 @@ int main()
 
 
 		switch (cur_state)
+		read_console_commands(); // Read console commands to read data from EEPROM
+		switch (shared_data.cur_state)
 		{
 			case BOOT:
 				if (cur_state != prev_state) {

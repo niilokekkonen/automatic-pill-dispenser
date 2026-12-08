@@ -114,6 +114,7 @@ state_t boot(shared_data_t *shared)
 		if (event == EVENT_SW0)
 		{
 			set_led(LED1_PIN, LED_OFF);
+			set_led(LED3_PIN, LED_OFF);
 			report(CHANGE_LABEL, STATE_CALIB);
 			return CALIB;
 		}

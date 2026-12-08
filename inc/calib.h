@@ -5,7 +5,7 @@
 
 #define STEP_BUFFER 50
 #define EDGE_CLEAR_STEPS 5
-#define CENTER_OVERSHOOT 20
+#define CENTER_OVERSHOOT 16
 #include <stdbool.h>
 #include <stdint.h>
 

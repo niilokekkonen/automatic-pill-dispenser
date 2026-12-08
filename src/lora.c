@@ -142,12 +142,10 @@ void send_cmd(const char* cmd)
     iuart_send(UART, "\r\n");
 }
 
-int read_line(int uart_nr, char* answer, int size, int timeout_ms)
+static int read_line_until(int uart_nr, char* answer, int size, absolute_time_t deadline)
 {
     int i = 0;
-    int got_line = 0;
     uint8_t raw;
-    absolute_time_t deadline = delayed_by_ms(get_absolute_time(), timeout_ms);
 
     while (absolute_time_diff_us(get_absolute_time(), deadline) > 0)
     {
@@ -155,43 +153,86 @@ int read_line(int uart_nr, char* answer, int size, int timeout_ms)
         {
             if (raw == '\n')
             {
-                got_line = 1;
-                break;
-            }
-            if (raw != '\r')
-            {
-                if (i < size - 1)
+                if (i == 0)
                 {
-                    answer[i] = (char)raw;
-                    i++;
+                    continue;
                 }
+                answer[i] = '\0';
+                return 1;
+            }
+            if (raw != '\r' && i < size - 1)
+            {
+                answer[i++] = (char)raw;
             }
         }
     }
 
     answer[i] = '\0';
-    return got_line;
+    return 0;
 }
+
+int read_line(int uart_nr, char* answer, int size, int timeout_ms)
+{
+    absolute_time_t deadline = delayed_by_ms(get_absolute_time(), timeout_ms);
+    return read_line_until(uart_nr, answer, size, deadline);
+}
+
+static bool send_cmd_expect(const char* cmd, const char* expected, char* answer, int size, int timeout_ms)
+{
+    send_cmd(cmd);
+    absolute_time_t deadline = delayed_by_ms(get_absolute_time(), timeout_ms);
+
+    while (absolute_time_diff_us(get_absolute_time(), deadline) > 0)
+    {
+        if (read_line_until(UART, answer, size, deadline) == 1)
+        {
+            if (strstr(answer, "ERROR") != NULL)
+            {
+                return false;
+            }
+            if (strstr(answer, expected) != NULL)
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 
 bool wait_for_join(int timeout_ms)
 {
     char line[LINE_SIZE] = {0};
     absolute_time_t deadline = delayed_by_ms(get_absolute_time(), timeout_ms);
+    bool joined = false;
+    bool failed = false;
 
     printf("ATTEMPTING JOIN...\n");
 
     while (absolute_time_diff_us(get_absolute_time(), deadline) > 0)
     {
-        if (read_line(UART, line, sizeof(line), LOCAL_TIMEOUT_MS) == 1)
+        if (read_line_until(UART, line, sizeof(line), deadline) == 1)
         {
-            if (strstr(line, "Joined") != NULL || strstr(line, "joined") != NULL)
+            printf("JOIN: %s\n", line);
+
+            if (strstr(line, "+JOIN: Joined already") != NULL)
             {
-                printf("JOIN: %s\n", line);
                 return true;
             }
-            if (strstr(line, "Failed") != NULL || strstr(line, "failed") != NULL)
+            if (strstr(line, "+JOIN: Network joined") != NULL)
             {
-                printf("JOIN: %s\n", line);
+                joined = true;
+            }
+            else if (strstr(line, "Failed") != NULL || strstr(line, "failed") != NULL)
+            {
+                failed = true;
+            }
+            else if (strstr(line, "+JOIN: Done") != NULL)
+            {
+                return joined && !failed;
+            }
+            else if (strstr(line, "busy") != NULL || strstr(line, "ERROR") != NULL)
+            {
                 return false;
             }
         }
@@ -199,6 +240,7 @@ bool wait_for_join(int timeout_ms)
     printf("JOIN timeout: %s\n", line);
     return false;
 }
+
 
 void strip_deveui(char* line)
 {
@@ -236,9 +278,7 @@ char* read_deveui(void)
 {
     static char answer[LINE_SIZE];
 
-    send_cmd("AT+ID=DevEui");
-
-    if (read_line(UART, answer, LINE_SIZE, LOCAL_TIMEOUT_MS) == 0)
+    if (!send_cmd_expect("AT+ID=DevEui", "+ID: DevEui", answer, LINE_SIZE, LOCAL_TIMEOUT_MS))
     {
         printf("Module stopped responding\n");
         answer[0] = '\0';
@@ -246,6 +286,13 @@ char* read_deveui(void)
     }
 
     strip_deveui(answer);
+    if (strlen(answer) != 16)
+    {
+        printf("Invalid DevEUI: %s\n", answer);
+        answer[0] = '\0';
+        return NULL;
+    }
+
     printf("%s\n", answer);
     return answer;
 }
@@ -254,9 +301,7 @@ int read_version(void)
 {
     char answer[LINE_SIZE];
 
-    send_cmd("AT+VER?");
-
-    if (read_line(UART, answer, LINE_SIZE, LOCAL_TIMEOUT_MS) == 0)
+    if (!send_cmd_expect("AT+VER?", "+VER:", answer, LINE_SIZE, LOCAL_TIMEOUT_MS))
     {
         printf("Module stopped responding\n");
         return 0;
@@ -275,9 +320,7 @@ int try_connect(void)
     while (tries < TRIES && connected == 0)
     {
         tries++;
-        send_cmd("AT");
-
-        if (read_line(UART, answer, LINE_SIZE, LOCAL_TIMEOUT_MS) == 1 && strstr(answer, "OK") != NULL)
+        if (send_cmd_expect("AT", "+AT: OK", answer, LINE_SIZE, LOCAL_TIMEOUT_MS))
         {
             connected = 1;
             printf("Connected to LoRa module\n");
@@ -301,29 +344,52 @@ bool send_message(const char* message)
     char answer[LINE_SIZE] = {0};
     char msg[LINE_SIZE];
     snprintf(msg, sizeof(msg), "AT+MSG=\"%s\"", message);
-    send_cmd(msg);
 
-    absolute_time_t deadline = delayed_by_ms(get_absolute_time(), COMMS_TIMEOUT_MS);
-    while (absolute_time_diff_us(get_absolute_time(), deadline) > 0)
+    for (int attempt = 0; attempt < 3; attempt++)
     {
-        if (read_line(UART, answer, sizeof(answer), LOCAL_TIMEOUT_MS) == 1)
+        send_cmd(msg);
+
+        bool retry_busy = false;
+        absolute_time_t deadline = delayed_by_ms(get_absolute_time(), COMMS_TIMEOUT_MS);
+        while (absolute_time_diff_us(get_absolute_time(), deadline) > 0)
         {
-            printf("MSG: %s\n", answer);
-            if (strstr(answer, "Done") != NULL)
+            if (read_line_until(UART, answer, sizeof(answer), deadline) == 1)
             {
-                return true;
-            }
-            if (strstr(answer, "ERROR") != NULL || strstr(answer, "busy") != NULL || strstr(answer, "Please join") !=
-                NULL)
-            {
-                return false;
+                printf("MSG: %s\n", answer);
+
+                if (strstr(answer, "+MSG: Done") != NULL)
+                {
+                    return true;
+                }
+                if (strstr(answer, "+MSG: LoRaWAN modem is busy") != NULL ||
+                    strstr(answer, "+MSG: No free channel") != NULL)
+                {
+                    retry_busy = true;
+                    break;
+                }
+                if (strstr(answer, "+MSG: Please join") != NULL)
+                {
+                    lora_joined = false;
+                    return false;
+                }
+                if (strstr(answer, "ERROR") != NULL)
+                {
+                    return false;
+                }
             }
         }
+
+        if (!retry_busy)
+        {
+            printf("MSG: timeout\n");
+            return false;
+        }
+        sleep_ms(1000);
     }
 
-    printf("MSG: timeout\n");
     return false;
 }
+
 
 bool send_cur_state(state_t state) {
     const char* state_str = state_to_str(state);
@@ -357,28 +423,24 @@ bool start_lora(void)
     {
         printf("Deveui %s\n", deveui);
 
-        send_cmd("AT+MODE=LWOTAA");
-        if (read_line(UART, answer, LINE_SIZE, LOCAL_TIMEOUT_MS) == 1)
+        if (send_cmd_expect("AT+MODE=LWOTAA", "+MODE:", answer, LINE_SIZE, 1000))
         {
             printf("LWOTAA: %s\n", answer);
         }
 
         char command[LINE_SIZE];
         snprintf(command, sizeof(command), "AT+KEY=APPKEY,\"%s\"", APPKEY);
-        send_cmd(command);
-        if (read_line(UART, answer, LINE_SIZE, LOCAL_TIMEOUT_MS) == 1)
+        if (send_cmd_expect(command, "+KEY:", answer, LINE_SIZE, 1000))
         {
             printf("KEY: %s\n", answer);
         }
 
-        send_cmd("AT+CLASS=A");
-        if (read_line(UART, answer, LINE_SIZE, LOCAL_TIMEOUT_MS) == 1)
+        if (send_cmd_expect("AT+CLASS=A", "+CLASS:", answer, LINE_SIZE, LOCAL_TIMEOUT_MS))
         {
             printf("CLASS: %s\n", answer);
         }
 
-        send_cmd("AT+PORT=8");
-        if (read_line(UART, answer, LINE_SIZE, LOCAL_TIMEOUT_MS) == 1)
+        if (send_cmd_expect("AT+PORT=8", "+PORT:", answer, LINE_SIZE, LOCAL_TIMEOUT_MS))
         {
             printf("PORT: %s\n", answer);
         }
@@ -389,8 +451,13 @@ bool start_lora(void)
             send_cmd("AT+JOIN");
             lora_joined = wait_for_join(COMMS_TIMEOUT_MS);
             tries++;
+            if (!lora_joined && tries < TRIES)
+            {
+                sleep_ms(2000);
+            }
         }
     }
+
 
     return lora_joined;
 }

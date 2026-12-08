@@ -20,7 +20,7 @@ int main()
 	shared_data_t shared_data = {
 		.cur_state = BOOT,
 		.motor_status = {
-			.direction = MOTOR_CW
+			.direction = MOTOR_CW,
 		}
 	};
 	stdio_init_all();
@@ -38,16 +38,13 @@ int main()
 		switch (shared_data.cur_state)
 		{
 			case BOOT:
-				send_cur_state(shared_data.cur_state);
 				shared_data.cur_state = boot(&shared_data); // Update the state if btn pressed
 				if (shared_data.cur_state == CALIB) clear_event_queue();
 				break;
 			case CALIB:
-				send_cur_state(shared_data.cur_state);
 				shared_data.cur_state = calib(&shared_data);
 				break;
 			case WAIT_AFTR_CALIB:
-				send_cur_state(shared_data.cur_state);
 				shared_data.cur_state = wait_aftr_calib();
 				if (shared_data.cur_state == DISPENSE && !init_dispense(&shared_data))
 				{
@@ -56,11 +53,9 @@ int main()
 				}
 				break;
 			case DISPENSE:
-				send_cur_state(shared_data.cur_state);
 				shared_data.cur_state = dispense(&shared_data);
 				break;
 			case RECOVERY:
-				send_cur_state(shared_data.cur_state);
 				shared_data.cur_state = recovery(&shared_data);
 				break;
 		}

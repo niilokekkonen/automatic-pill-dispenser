@@ -75,7 +75,7 @@ static state_t load_at_boot(shared_data_t *shared, saved_data_t *dev_conf)
 	{
 		restore_config(shared, dev_conf, &dispense_data);
 		shared->nxt_dispense_stamp = delayed_by_ms(get_absolute_time(), DOSE_INTERVAL_MS);
-		return DISPENSE;
+		return RECOVERY;
 	}
 	if (dev_conf->main_state == DISPENSE && dev_conf->turning)
 	{

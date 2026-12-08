@@ -100,6 +100,7 @@ state_t boot(shared_data_t *shared)
 		if (next_state != BOOT)
 		{
 			set_led(LED1_PIN, LED_OFF);
+			set_led(LED3_PIN, LED_OFF);
 			if (next_state == RECOVERY) report(RECOVERY_LABEL,
 				STATE_RECOVERY);
 			else report(CHANGE_LABEL, STATE_DISPENSE);
@@ -286,7 +287,7 @@ state_t dispense(shared_data_t *shared)
 	}
 	if (dispense_data.sub_state == DISPENSE_DONE)
 	{
-		// TODO: indicator for out of pills
+		set_led(LED3_PIN, LED_ON);
 		clear_event_queue();
 		update_config(shared, &saved_data, &dispense_data, 0);
 		saved_data.main_state = BOOT;

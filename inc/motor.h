@@ -16,7 +16,7 @@
 #define MOTOR_CCW 7 // Spins motor Counter Clock Wise
 
 #define NORMAL_SPEED 3
-#define SLOW_SPEED 6
+#define SLOW_SPEED 8
 #define FAST_SPEED 2
 
 typedef struct

@@ -35,7 +35,8 @@ typedef enum dispense_state_t
 	TURNING,
 	WAIT_FOR_DROP,
 	BLINK,
-	DISPENSE_DONE // For exiting substate machine
+	DISPENSE_DONE, // For exiting substate machine
+	INIT
 } dispense_state_t;
 
 // Shared data on higher state machine

@@ -14,7 +14,7 @@ typedef enum
 	EVENT_SW0,
 	EVENT_SW1,
 	EVENT_PIEZO,
-
+	EVENT_NONE
 } event_t;
 
 

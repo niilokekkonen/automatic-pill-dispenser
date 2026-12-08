@@ -107,7 +107,7 @@ state_t boot(shared_data_t *shared)
 		}
 	}
 	blink_led(LED1_PIN);
-	event_t event;
+	event_t event = EVENT_NONE;
 	if (remove_event(&event))
 	{
 		if (event == EVENT_SW0)
@@ -123,7 +123,7 @@ state_t boot(shared_data_t *shared)
 state_t wait_aftr_calib(void)
 {
 	set_led(LED2_PIN, LED_ON);
-	event_t event;
+	event_t event = EVENT_NONE;
 	if (remove_event(&event))
 	{
 		if (event == EVENT_SW1)
@@ -147,9 +147,8 @@ state_t calib(shared_data_t *shared)
 
 	printf("[CALIB 3] calling blink_led\n");
 	blink_led(LED1_PIN);
-
 	printf("[CALIB 4] waiting for EVENT_SW0\n");
-	event_t event;
+	event_t event = EVENT_NONE;
 	clear_event_queue();
 	bool pressed = false;
 	while (pressed == false)
@@ -336,7 +335,7 @@ static dispense_state_t turning(shared_data_t *shared, dispense_data_t *dispense
 // Looks for time interval, if piezo is detected before pill dropped, else empty
 static dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *dispense_d, saved_data_t *dev_conf)
 {
-	event_t event;
+	event_t event = EVENT_NONE;
 	if (remove_event(&event))
 	{
 		if (event == EVENT_PIEZO)

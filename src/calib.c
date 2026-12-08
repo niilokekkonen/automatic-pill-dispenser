@@ -63,7 +63,7 @@ uint16_t calib_steps(shared_data_t* shared)
 // Checks if the Piezo sensor has registered a drop into the queue
 static bool check_piezo_drop(offset_context_t* ctx)
 {
-    event_t event;
+    event_t event = EVENT_NONE;
     if (!remove_event(&event))
     {
         return false;
@@ -116,7 +116,7 @@ static bool step_until_drop(offset_context_t* ctx, uint32_t dir, int* steps, int
 // Idles for a given duration and flushes the queue
 static void idle_and_drain(uint32_t duration_ms)
 {
-    event_t event;
+    event_t event = EVENT_NONE;
     const absolute_time_t idle_until = make_timeout_time_ms(duration_ms);
     while (!time_reached(idle_until))
     {
@@ -153,10 +153,8 @@ static int measure_side(offset_context_t* ctx, int side, int max_steps)
     const uint64_t start_us = time_us_64();
     bool drop = step_until_drop(ctx, dir, &steps, max_steps, FAST_SPEED);
     const uint64_t clock_interval = time_us_64() - start_us;
-
     printf("[OFFSET 4] side=%d pass1 done: drop=%d steps=%d interval_us=%llu\n", side, drop, steps,
            (unsigned long long)clock_interval);
-
     if (!drop)
     {
         return -1;

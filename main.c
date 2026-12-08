@@ -20,7 +20,7 @@ int main()
 	shared_data_t shared_data = {
 		.cur_state = BOOT,
 		.motor_status = {
-			.direction = MOTOR_CW
+			.direction = MOTOR_CW,
 		}
 	};
 	stdio_init_all();
@@ -101,5 +101,5 @@ static void init_inp_out(void)
     init_piezo();
     setup_i2c(i2c0, I2C_BITRATE_HZ, I2C0_SDA_PIN, I2C0_SCL_PIN);
     init_input();
-	start_lora();
+		start_lora();
 }

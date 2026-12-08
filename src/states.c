@@ -172,8 +172,18 @@ state_t calib(shared_data_t *shared)
 	{
 		shared->motor_status.offset = offset;
 	}
+	printf("");
 	printf("[CALIB 9] returning DISPENSE\n");
-	return WAIT_AFTR_CALIB;
+
+	update_config(shared, &saved_data, &dispense_data, 0); // Init saved config
+	int16_t pasi = saved_data.offset;
+	printf("[CALIB 10] pasi returned: %d\n", pasi);
+	if (save_device_data(&saved_data)) {
+		return WAIT_AFTR_CALIB;
+	} else {
+		return INIT;
+	}
+
 }
 
 // Recovery after power loss during dispense

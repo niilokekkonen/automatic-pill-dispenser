@@ -34,36 +34,17 @@ void recovery_calib(shared_data_t *shared)
     // Make sure start_motor() is not blocked by an old run
     shared->motor_status.running = false;
 
-    // Sum of all measured steps, both directions
-    uint32_t step_total = 0;
-    // Steps of the latest CW movement
-    uint32_t steps_cw = 0;
-    // Steps of the latest CCW movement
-    uint32_t steps_ccw = 0;
-
     // Clears old edges and turns on the opto fork interrupt only for recovery
     opto_fork_irq_enable(true);
 
     // First search: turn CCW until a rising edge, so the wheel is at a known place
     move_until_rise(shared, MOTOR_CCW);
 
-    // Repeat the measurement
-    for (int i = 0; i < RECOVERY_MOVES; i++)
-    {
-        // Move CW and measure
-        steps_cw = move_until_rise(shared, MOTOR_CW);
-        // Move CCW and measure
-        steps_ccw = move_until_rise(shared, MOTOR_CCW);
-        // Add both movements to the total
-        step_total += steps_cw + steps_ccw;
-        printf("recovery cw: %u ccw: %u total: %u\n", steps_cw, steps_ccw, step_total);
-    }
-
     // Turn the interrupt off, it is not needed after measuring
     opto_fork_irq_enable(false);
 
     // Total / 12 movements = average movement, / 2 = half of it, the way to the center
-    uint32_t steps_to_center = (step_total / (RECOVERY_MOVES * 2)) / 2;
+    uint32_t steps_to_center = abs(shared->motor_status.offset);
     printf("steps to center: %u\n", steps_to_center);
 
     // Start the last move CW to the center

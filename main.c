@@ -37,10 +37,8 @@ int main()
 	{
 		state_t cur_state = shared_data.cur_state;
 
-
-		switch (cur_state)
 		read_console_commands(); // Read console commands to read data from EEPROM
-		switch (shared_data.cur_state)
+		switch (cur_state)
 		{
 			case BOOT:
 				if (cur_state != prev_state) {
@@ -65,6 +63,10 @@ int main()
 				shared_data.cur_state = wait_aftr_calib();
 				if (cur_state == DISPENSE && !init_dispense(&shared_data))
 				{
+					if (cur_state != prev_state) {
+						send_cur_state(cur_state);
+						prev_state = cur_state;
+					}
 					clear_event_queue();
 					shared_data.cur_state = BOOT; // If dispense init failed, then go back to boot
 				}

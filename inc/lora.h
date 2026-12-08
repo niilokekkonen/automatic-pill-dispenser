@@ -15,6 +15,7 @@
 #include "hardware/regs/uart.h"
 #include "pico/util/queue.h"
 #include "secrets.h"
+#include "states.h"
 
 #define QUEUE_SIZE 256
 #define UART 1
@@ -56,6 +57,7 @@ int read_version(void);
 char *read_deveui(void);
 
 bool send_message(const char *message);
+bool send_cur_state(state_t state);
 bool start_lora(void);
 
 #endif

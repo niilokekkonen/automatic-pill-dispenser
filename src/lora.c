@@ -1,6 +1,7 @@
 // Created by Jasper
 
 #include "lora.h"
+#include "states.h"
 
 static queue_t button_queue;
 static uint32_t last_press = 0;
@@ -321,6 +322,16 @@ bool send_message(const char* message)
 
     printf("MSG: timeout\n");
     return false;
+}
+
+bool send_cur_state(state_t state) {
+    const char* state_str = state_to_str(state);
+    if (send_message(state_str)) {
+        return true;
+    } else {
+        return false;
+    }
+
 }
 
 bool start_lora(void)

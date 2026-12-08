@@ -1,5 +1,6 @@
 #include <pico/stdio.h>
 #include "buttons.h"
+#include "commands.h"
 #include "events.h"
 #include "input.h"
 #include "leds.h"
@@ -8,6 +9,7 @@
 #include "motor.h"
 #include "eeprom.h"
 #include "init.h"
+#include "log.h"
 #include "lora.h"
 #include "piezo.h"
 
@@ -24,7 +26,6 @@ int main()
 	stdio_init_all();
 	init_inp_out();
 
-	//start_lora();
 	printf("piezo init: func=%d dir=%d pu=%d val=%d\n",
 	       gpio_get_function(PIEZO_PIN),
 	       gpio_get_dir(PIEZO_PIN),
@@ -33,16 +34,20 @@ int main()
 
 	while (true)
 	{
+		read_console_commands(); // Read console commands to read data from EEPROM
 		switch (shared_data.cur_state)
 		{
 			case BOOT:
+				send_cur_state(shared_data.cur_state);
 				shared_data.cur_state = boot(&shared_data); // Update the state if btn pressed
 				if (shared_data.cur_state == CALIB) clear_event_queue();
 				break;
 			case CALIB:
+				send_cur_state(shared_data.cur_state);
 				shared_data.cur_state = calib(&shared_data);
 				break;
 			case WAIT_AFTR_CALIB:
+				send_cur_state(shared_data.cur_state);
 				shared_data.cur_state = wait_aftr_calib();
 				if (shared_data.cur_state == DISPENSE && !init_dispense(&shared_data))
 				{
@@ -51,9 +56,11 @@ int main()
 				}
 				break;
 			case DISPENSE:
+				send_cur_state(shared_data.cur_state);
 				shared_data.cur_state = dispense(&shared_data);
 				break;
 			case RECOVERY:
+				send_cur_state(shared_data.cur_state);
 				shared_data.cur_state = recovery(&shared_data);
 				break;
 		}
@@ -71,4 +78,5 @@ static void init_inp_out(void)
     init_piezo();
     setup_i2c(i2c0, I2C_BITRATE_HZ, I2C0_SDA_PIN, I2C0_SCL_PIN);
     init_input();
+		//start_lora();
 }

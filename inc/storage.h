@@ -8,6 +8,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "saved_data.h"
+
 // Memory addresses in EEPROM
 // EEPROM addresses reserved for log messages
 #define EEPROM_LOG_START_ADDR 0x00 // Start from beginning

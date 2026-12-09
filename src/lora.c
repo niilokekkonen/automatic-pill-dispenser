@@ -112,6 +112,7 @@ int iuart_send(int uart_nr, const char* str)
     return iuart_write(uart_nr, (const uint8_t*)str, (int)strlen(str));
 }
 
+
 void callback(uint gpio, uint32_t event)
 {
     uint32_t now = time_us_32();
@@ -126,6 +127,7 @@ void callback(uint gpio, uint32_t event)
     queue_try_add(&button_queue, &press);
 }
 
+// Flushes the uart buffer empty
 void flush_uart(int uart_nr)
 {
     uint8_t c;
@@ -141,6 +143,7 @@ void send_cmd(const char* cmd)
     iuart_send(UART, "\r\n");
 }
 
+// Reads the uart buffer until the passed deadline is met
 static int read_line_until(int uart_nr, char* answer, int size, absolute_time_t deadline)
 {
     int i = 0;
@@ -170,12 +173,16 @@ static int read_line_until(int uart_nr, char* answer, int size, absolute_time_t 
     return 0;
 }
 
+
+// Reads a line from the uart
 int read_line(int uart_nr, char* answer, int size, int timeout_ms)
 {
     absolute_time_t deadline = delayed_by_ms(get_absolute_time(), timeout_ms);
     return read_line_until(uart_nr, answer, size, deadline);
 }
 
+
+// Sends a command expecting a given string among the answer
 static bool send_cmd_expect(const char* cmd, const char* expected, char* answer, int size, int timeout_ms)
 {
     send_cmd(cmd);
@@ -198,7 +205,7 @@ static bool send_cmd_expect(const char* cmd, const char* expected, char* answer,
     return false;
 }
 
-
+// The main JOIN function that attempts joining for deadline amount of milliseconds
 bool wait_for_join(int timeout_ms)
 {
     char line[LINE_SIZE] = {0};
@@ -240,7 +247,7 @@ bool wait_for_join(int timeout_ms)
     return false;
 }
 
-
+// Strips down the raw deveui value to a more readable format.
 void strip_deveui(char* line)
 {
     char* start;
@@ -273,6 +280,8 @@ void strip_deveui(char* line)
     line[i] = '\0';
 }
 
+
+// Reads the deveui value of the module
 char* read_deveui(void)
 {
     static char answer[LINE_SIZE];
@@ -296,6 +305,8 @@ char* read_deveui(void)
     return answer;
 }
 
+
+// Reads the version number of the module.
 int read_version(void)
 {
     char answer[LINE_SIZE];
@@ -310,6 +321,8 @@ int read_version(void)
     return 1;
 }
 
+
+// Attempts to connect to the LoRa module by sending a simple AT command. Used mainly during the initialization.
 int try_connect(void)
 {
     char answer[LINE_SIZE];
@@ -333,6 +346,8 @@ int try_connect(void)
     return connected;
 }
 
+
+// General function for sending a string message over LoRa network and waiting for a proper response before returning.
 bool send_message(const char* message)
 {
     if (!lora_joined || message == NULL)
@@ -389,7 +404,7 @@ bool send_message(const char* message)
     return false;
 }
 
-
+// Sends the state passed into the function as a string message to the mqtt broker.
 bool send_cur_state(state_t state) {
     const char* state_str = state_to_str(state);
     if (send_message(state_str)) {
@@ -400,6 +415,8 @@ bool send_cur_state(state_t state) {
 
 }
 
+
+// Lora initialization function. Send's all the messages to join the lora network.
 bool start_lora(void)
 {
     iuart_init(UART, TX_PIN, RX_PIN, BAUDRATE);

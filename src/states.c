@@ -363,6 +363,7 @@ static dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *di
 			dispense_d->sub_state = next;
 			update_config(shared, dev_conf, dispense_d, 0);
 			if (!save_device_data(dev_conf)) printf("Failed to save device config\n");
+			shared->motor_status.nxt_step_time = delayed_by_ms(get_absolute_time(), NORMAL_SPEED);
 			report(CHANGE_LABEL, EVENT_PILL_DISPENSED);
 			return next; // Successfully dosed pills, go back to wait for next dose
 		}
@@ -374,6 +375,7 @@ static dispense_state_t wait_for_drop(shared_data_t *shared, dispense_data_t *di
 		dispense_d->sub_state = BLINK;
 		update_config(shared, dev_conf, dispense_d, 0);
 		if (!save_device_data(dev_conf)) printf("Failed to save device config\n");
+		shared->motor_status.nxt_step_time = delayed_by_ms(get_absolute_time(), NORMAL_SPEED);
 		report(CHANGE_LABEL, EVENT_PILL_NOT_DISPENSED);
 		return BLINK;
 	}

@@ -43,7 +43,7 @@ int main()
         case BOOT:
             if (cur_state != prev_state)
             {
-                //send_cur_state(cur_state);
+                send_cur_state(cur_state);
                 prev_state = cur_state;
             }
             shared_data.cur_state = boot(&shared_data); // Update the state if btn pressed
@@ -52,7 +52,7 @@ int main()
         case CALIB:
             if (cur_state != prev_state)
             {
-                //send_cur_state(cur_state);
+                send_cur_state(cur_state);
                 prev_state = cur_state;
             }
             shared_data.cur_state = calib(&shared_data);
@@ -60,7 +60,7 @@ int main()
         case WAIT_AFTR_CALIB:
             if (cur_state != prev_state)
             {
-                //send_cur_state(cur_state);
+                send_cur_state(cur_state);
                 prev_state = cur_state;
                 clear_event_queue();
             }
@@ -76,7 +76,7 @@ int main()
             if (cur_state != prev_state)
             {
                 absolute_time_t before_lora = get_absolute_time();
-                //send_cur_state(cur_state);
+                send_cur_state(cur_state);
                 int64_t lora_us = absolute_time_diff_us(before_lora, get_absolute_time());
                 if (lora_us > 0)
                 {
@@ -89,7 +89,7 @@ int main()
         case RECOVERY:
             if (cur_state != prev_state)
             {
-                //send_cur_state(cur_state);
+                send_cur_state(cur_state);
                 prev_state = cur_state;
             }
             shared_data.cur_state = recovery(&shared_data);
@@ -109,5 +109,5 @@ static void init_inp_out(void)
     init_piezo();
     setup_i2c(i2c0, I2C_BITRATE_HZ, I2C0_SDA_PIN, I2C0_SCL_PIN);
     init_input();
-    //start_lora();
+    start_lora();
 }

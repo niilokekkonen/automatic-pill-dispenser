@@ -23,7 +23,7 @@ int steps_until_falling_edge(uint8_t *seq_index) {
     while (true) {
         if (time_reached(next_step)) {
             idx = take_step(idx, MOTOR_CW);
-            next_step = make_timeout_time_ms(FAST_SPEED);
+            next_step = make_timeout_time_ms(NORMAL_SPEED);
             steps++;
         }
 
@@ -46,7 +46,7 @@ int steps_until_rising_edge(uint8_t *seq_index) {
     while (true) {
         if (time_reached(next_step)) {
             idx = take_step(idx, MOTOR_CCW);
-            next_step = make_timeout_time_ms(FAST_SPEED);
+            next_step = make_timeout_time_ms(NORMAL_SPEED);
             steps++;
         }
 

@@ -73,11 +73,8 @@ void update_motor(motor_state_t *motor_state)
 	if (!motor_state->running || !time_reached(motor_state->nxt_step_time)) {return;}
 	motor_state->sequence_index = take_step(motor_state->sequence_index, motor_state->direction);
 	motor_state->steps_left--;
-	motor_state->nxt_step_time = delayed_by_ms(motor_state->nxt_step_time, motor_state->step_delay_ms);
-	// Checking if the schedule has fallen behind (e.g. printf takes time in main)
-	if (absolute_time_diff_us(motor_state->nxt_step_time,
-		get_absolute_time()) > 2 *motor_state->step_delay_ms * 1000)
-		motor_state->nxt_step_time = get_absolute_time();
+	motor_state->nxt_step_time = make_timeout_time_ms(motor_state->step_delay_ms);
+
 	if (motor_state->steps_left == 0) {motor_state->running = false;}
 }
 

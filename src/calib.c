@@ -23,7 +23,7 @@ int steps_until_falling_edge(uint8_t *seq_index) {
     while (true) {
         if (time_reached(next_step)) {
             idx = take_step(idx, MOTOR_CW);
-            next_step = make_timeout_time_ms(FAST_SPEED);
+            next_step = make_timeout_time_ms(NORMAL_SPEED);
             steps++;
         }
 
@@ -46,7 +46,7 @@ int steps_until_rising_edge(uint8_t *seq_index) {
     while (true) {
         if (time_reached(next_step)) {
             idx = take_step(idx, MOTOR_CCW);
-            next_step = make_timeout_time_ms(FAST_SPEED);
+            next_step = make_timeout_time_ms(NORMAL_SPEED);
             steps++;
         }
 
@@ -261,7 +261,7 @@ int16_t offset_correction(shared_data_t *shared) {
     printf("[OFFSET 10] left=%d right=%d correction=%d trimmed=%d\n", side_steps[0], side_steps[1], correction,
            trimmed_correction);
 
-    if (correction > 0) {
+    if (trimmed_correction > 0) {
         preload_ccw_edge(&ctx);
     }
     step_fixed(&ctx, move_dir, move_count, NORMAL_SPEED);

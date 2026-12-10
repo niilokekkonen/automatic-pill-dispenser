@@ -320,7 +320,7 @@ static dispense_state_t wait_for_dose(shared_data_t *shared, saved_data_t *dev_c
 	// Wait for nxt dispense time to be reached
 	if (!time_reached(shared->nxt_dispense_stamp)) return WAIT_FOR_DOSE;
 	// Calculate steps to prevent losing them overtime
-	uint32_t steps_to_turn = (shared->cur_slot+ 1) * shared->motor_status.steps_per_rev / SLOT_COUNT
+	uint32_t steps_to_turn = (shared->cur_slot + 1) * shared->motor_status.steps_per_rev / SLOT_COUNT
 														- (shared->cur_slot * shared->motor_status.steps_per_rev) / SLOT_COUNT;
 	clear_event_queue();
 	bool started_motor = start_motor(&shared->motor_status, steps_to_turn,

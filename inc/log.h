@@ -19,13 +19,13 @@
 #define BOOT_LABEL "Boot"
 #define CHANGE_LABEL "Change"
 #define RECOVERY_LABEL "Recovery"
-
+// State details
 #define STATE_BOOT "BOOT"
 #define STATE_CALIB "CALIB"
 #define STATE_WAIT_AFTR_CALIB "WAIT_AFTR_CALIB"
 #define STATE_DISPENSE "DISPENSE"
 #define STATE_RECOVERY "RECOVERY"
-
+// Event details
 #define EVENT_PILL_DISPENSED "Pill dispensed"
 #define EVENT_PILL_NOT_DISPENSED "Pill not dispensed"
 #define EVENT_DISPENSER_EMPTY "Dispenser empty"

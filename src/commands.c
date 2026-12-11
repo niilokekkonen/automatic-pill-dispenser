@@ -11,10 +11,10 @@
 #include "storage.h"
 
 
-// Collects characters from stdin without blocking.
-// Call every loop round. Keeps state in buf/index/overflow between calls.
-// Returns true when a full line is ready in buf ('\0' terminated, CR/LF removed).
-// If the line was longer than the buffer, *overflow is true. The caller resets it after handling.
+// Collects characters from stdin without blocking
+// Call every loop round. Keeps state in buf/index/overflow between calls
+// Returns true when a full line is ready in buf ('\0' terminated, CR/LF removed)
+// If the line was longer than the buffer, *overflow is true. The caller resets it after handling
 bool poll_line(char *buf, size_t size, size_t *index, bool *overflow)
 {
 	if (buf == NULL || index == NULL || overflow == NULL || size < 2) return false;
@@ -79,6 +79,7 @@ void read_console_commands(void)
 	else printf("Unknown command\nCommands: read, erase, state\n");
 }
 
+// Prints device state after loading it from EEPROM
 void print_state(void)
 {
 	saved_data_t check_data;

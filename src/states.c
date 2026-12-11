@@ -464,7 +464,7 @@ static void report(const char *label, const char *detail)
 {
 	if (label == NULL) return;
 	char msg[LOG_MSG_BUF];
-	const unsigned seconds = (unsigned) (time_us_64() / 1000000);
+	const uint seconds = (uint) (time_us_64() / 1000000);
 	int len = snprintf(msg, sizeof(msg), "%s %s %us", label, detail, seconds);
 	if (len <= 0 || (size_t) len + 1 > sizeof(msg))
 	{

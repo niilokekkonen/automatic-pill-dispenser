@@ -21,15 +21,15 @@
 
 typedef struct
 {
-	bool calibrated; // calibrated
-	bool running;
+	absolute_time_t nxt_step_time;
 	uint32_t steps_per_rev;
 	uint32_t steps_left; // Steps left in one turn
-	absolute_time_t nxt_step_time;
 	uint32_t step_delay_ms;
 	uint32_t direction; // 1 CW or 7 CCW
-	uint8_t sequence_index; // To store sequence index
 	int16_t offset; // Offset from calib
+	uint8_t sequence_index; // To store sequence index
+	bool calibrated; // calibrated
+	bool running;
 } motor_state_t;
 
 bool start_motor(motor_state_t *motor_state, uint32_t steps, uint32_t direction, uint32_t step_delay_ms);

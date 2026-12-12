@@ -20,7 +20,7 @@ void blink_led(uint16_t led_pin)
 	if (now - last_toggle_us >= BLINK_TIMEOUT_US)
 	{
 		last_toggle_us = now;
-		uint8_t new_state = !gpio_get_out_level(led_pin);
+		uint8_t new_state = !gpio_get(led_pin);
 		set_led(led_pin, new_state);
 	}
 }
@@ -36,7 +36,7 @@ bool blink_n_times(const uint16_t led_pin, const uint16_t n_times)
 	if (now - last_toggle_us >= BLINK_TIMEOUT_US)
 	{
 		last_toggle_us = now;
-		uint8_t new_state = !gpio_get_out_level(led_pin);
+		uint8_t new_state = !gpio_get(led_pin);
 		set_led(led_pin, new_state);
 		if (!new_state) times_blinked++;
 		if (times_blinked >= n_times)

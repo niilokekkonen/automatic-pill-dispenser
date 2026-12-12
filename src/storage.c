@@ -53,7 +53,7 @@ static void separate_bytes(uint16_t value, uint8_t *msb,  uint8_t *lsb)
 	if (lsb != NULL) *lsb = value & 0xFF;
 }
 
-// Merges msb, and lsb to a uint16_t type
+// Merges  most significant byte, and least significant byte to a uint16_t type
 static void merge_bytes(uint16_t *value, uint8_t msb,  uint8_t lsb)
 {
 	if (value != NULL) *value = ((uint16_t) msb << 8) | (uint16_t) lsb;

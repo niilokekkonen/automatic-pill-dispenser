@@ -4,6 +4,7 @@
 #include "events.h"
 #include "pico/util/queue.h"
 
+// Static queue to hold interrupt events
 static queue_t event_queue;
 
 // Init queue for irq handler

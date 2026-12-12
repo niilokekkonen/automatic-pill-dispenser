@@ -3,8 +3,6 @@
 //
 #include "buttons.h"
 
-
-
 // Pulls up 3 GPIO pins
 void pull_up(void)
 {

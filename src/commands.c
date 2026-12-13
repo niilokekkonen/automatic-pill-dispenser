@@ -2,7 +2,7 @@
 // Created by niilo on 12/7/2026.
 //
 
-#include "../inc/commands.h"
+#include "commands.h"
 #include "log.h"
 #include <stdio.h>
 #include <string.h>

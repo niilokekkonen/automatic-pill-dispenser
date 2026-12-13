@@ -316,23 +316,23 @@ state_t dispense(shared_data_t *shared)
 // Substate function definitions
 static dispense_state_t wait_for_dose(shared_data_t *shared, saved_data_t *dev_conf)
 {
-	set_led(LED1_PIN, LED_OFF);
-	// Wait for nxt dispense time to be reached
-	if (!time_reached(shared->nxt_dispense_stamp)) return WAIT_FOR_DOSE;
-	// Calculate steps to prevent losing them overtime
-	uint32_t steps_to_turn = (shared->cur_slot + 1) * shared->motor_status.steps_per_rev / SLOT_COUNT
-														- (shared->cur_slot * shared->motor_status.steps_per_rev) / SLOT_COUNT;
-	clear_event_queue();
-	bool started_motor = start_motor(&shared->motor_status, steps_to_turn,
-								MOTOR_CW, NORMAL_SPEED);
-	if (started_motor)
-	{
-		dispense_data.sub_state = TURNING;
-		update_config(shared, dev_conf, &dispense_data, 1); // Starting to turn, save that
-		if (!save_device_data(dev_conf)) printf("Failed to save device config\n");
-		return TURNING;
-	}
-		return WAIT_FOR_DOSE;
+    set_led(LED1_PIN, LED_OFF);
+    // Wait for nxt dispense time to be reached
+    if (!time_reached(shared->nxt_dispense_stamp)) return WAIT_FOR_DOSE;
+    // Calculate steps to prevent losing them overtime
+    uint32_t steps_to_turn = (shared->cur_slot + 1) * shared->motor_status.steps_per_rev / SLOT_COUNT
+        - (shared->cur_slot * shared->motor_status.steps_per_rev) / SLOT_COUNT;
+    clear_event_queue();
+    bool started_motor = start_motor(&shared->motor_status, steps_to_turn,
+                                     MOTOR_CW, NORMAL_SPEED);
+    if (started_motor)
+    {
+        dispense_data.sub_state = TURNING;
+        update_config(shared, dev_conf, &dispense_data, 1); // Starting to turn, save that
+        if (!save_device_data(dev_conf)) printf("Failed to save device config\n");
+        return TURNING;
+    }
+    return WAIT_FOR_DOSE;
 }
 
 // updates motor step, and delays next drop timeout
@@ -462,15 +462,15 @@ static void restore_config(shared_data_t *shared, const saved_data_t *dev_conf, 
 // label = text before the state, e.g. "Boot" or "Change"
 static void report(const char *label, const char *detail)
 {
-	if (label == NULL) return;
-	char msg[LOG_MSG_BUF];
-	const uint seconds = (uint) (time_us_64() / 1000000);
-	int len = snprintf(msg, sizeof(msg), "%s %s %us", label, detail, seconds);
-	if (len <= 0 || (size_t) len + 1 > sizeof(msg))
-	{
-		printf("Message build failed or too long\n");
-		return;
-	}
-	printf("%s\n", msg);
-	if (!log_write((const uint8_t *) msg, (size_t) len + 1)) printf("Failed to write log\n");
+    if (label == NULL) return;
+    char msg[LOG_MSG_BUF];
+    const unsigned seconds = (unsigned)(time_us_64() / 1000000);
+    int len = snprintf(msg, sizeof(msg), "%s %s %us", label, detail, seconds);
+    if (len <= 0 || (size_t)len + 1 > sizeof(msg))
+    {
+        printf("Message build failed or too long\n");
+        return;
+    }
+    printf("%s\n", msg);
+    if (!log_write((const uint8_t*)msg, (size_t)len + 1)) printf("Failed to write log\n");
 }

@@ -11,6 +11,5 @@ void init_buttons(uint32_t btn_mask);
 void init_leds(uint32_t led_mask);
 void init_motor(void);
 void init_optofork(void);
-void init_piezo(void);
 
 #endif

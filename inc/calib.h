@@ -15,7 +15,7 @@ typedef struct
 {
     absolute_time_t next_step;
     uint64_t last_drop_us;
-    uint32_t steps_per_rev;
+    uint16_t steps_per_rev;
     uint8_t seq_index;
 } offset_context_t;
 

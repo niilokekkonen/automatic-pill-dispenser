@@ -23,7 +23,7 @@ typedef struct
 {
 	bool calibrated; // calibrated
 	bool running;
-	uint32_t steps_per_rev;
+	uint16_t steps_per_rev;
 	uint32_t steps_left; // Steps left in one turn
 	absolute_time_t nxt_step_time;
 	uint32_t step_delay_ms;

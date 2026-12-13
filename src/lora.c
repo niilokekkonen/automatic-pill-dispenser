@@ -1,29 +1,60 @@
 // Created by Jasper
 
 #include "lora.h"
-#include "states.h"
+#include <ctype.h>
+#include <string.h>
+#include <stdio.h>
+
+#include "pico/stdlib.h"
+#include "hardware/gpio.h"
+#include "hardware/irq.h"
+#include "hardware/uart.h"
+#include "hardware/regs/uart.h"
+#include "pico/util/queue.h"
 #include "secrets.h"
 
-static queue_t button_queue;
-static uint32_t last_press = 0;
+#define QUEUE_SIZE 256
+#define UART 1
+#define TX_PIN 4
+#define RX_PIN 5
+#define BAUDRATE 9600
+#define LOCAL_TIMEOUT_MS 500
+#define COMMS_TIMEOUT_MS 25000
+#define TRIES 5
+#define LINE_SIZE 128
+#define SEND_DELAY_MS 1000
+
+typedef struct {
+    queue_t tx;
+    queue_t rx;
+    uart_inst_t *uart;
+    int irqn;
+    irq_handler_t handler;
+} uart_t;
+
+static void uart0_handler(void);
+static void uart1_handler(void);
+static void uart_irq_rx(uart_t *u);
+static void uart_irq_tx(uart_t *u);
+
 static bool lora_joined = false;
 
 static uart_t u0 = {.uart = uart0, .irqn = UART0_IRQ, .handler = uart0_handler};
 static uart_t u1 = {.uart = uart1, .irqn = UART1_IRQ, .handler = uart1_handler};
 
-void uart0_handler(void)
+static void uart0_handler(void)
 {
     uart_irq_rx(&u0);
     uart_irq_tx(&u0);
 }
 
-void uart1_handler(void)
+static void uart1_handler(void)
 {
     uart_irq_rx(&u1);
     uart_irq_tx(&u1);
 }
 
-void uart_irq_rx(uart_t* u)
+static void uart_irq_rx(uart_t* u)
 {
     while (uart_is_readable(u->uart))
     {
@@ -32,12 +63,11 @@ void uart_irq_rx(uart_t* u)
     }
 }
 
-void uart_irq_tx(uart_t* u)
+static void uart_irq_tx(uart_t* u)
 {
-    while (!queue_is_empty(&u->tx) && uart_is_writable(u->uart))
+    uint8_t c;
+    while (uart_is_writable(u->uart) && queue_try_remove(&u->tx, &c))
     {
-        uint8_t c;
-        queue_try_remove(&u->tx, &c);
         uart_get_hw(u->uart)->dr = c;
     }
     if (queue_is_empty(&u->tx))
@@ -55,7 +85,7 @@ static uart_t* uart_get_handle(int uart_nr)
     return &u1;
 }
 
-void iuart_init(int uart_nr, int tx_pin, int rx_pin, int speed)
+static void iuart_init(int uart_nr, int tx_pin, int rx_pin, int speed)
 {
     uart_t* u = uart_get_handle(uart_nr);
 
@@ -71,27 +101,25 @@ void iuart_init(int uart_nr, int tx_pin, int rx_pin, int speed)
     uart_set_irq_enables(u->uart, true, false);
 }
 
-int iuart_read(int uart_nr, uint8_t* buffer, int size)
+static int iuart_read(int uart_nr, uint8_t* buffer, int size)
 {
     int count = 0;
     uart_t* u = uart_get_handle(uart_nr);
-    while (count < size && !queue_is_empty(&u->rx))
+    while (count < size && queue_try_remove(&u->rx, buffer))
     {
-        queue_remove_blocking(&u->rx, buffer);
         buffer++;
         count++;
     }
     return count;
 }
 
-int iuart_write(int uart_nr, const uint8_t* buffer, int size)
+static int iuart_write(int uart_nr, const uint8_t* buffer, int size)
 {
     int count = 0;
     uart_t* u = uart_get_handle(uart_nr);
 
-    while (count < size && !queue_is_full(&u->tx))
+    while (count < size && queue_try_add(&u->tx, buffer))
     {
-        queue_add_blocking(&u->tx, buffer);
         buffer++;
         count++;
     }
@@ -108,26 +136,12 @@ int iuart_write(int uart_nr, const uint8_t* buffer, int size)
     return count;
 }
 
-int iuart_send(int uart_nr, const char* str)
+static int iuart_send(int uart_nr, const char* str)
 {
     return iuart_write(uart_nr, (const uint8_t*)str, (int)strlen(str));
 }
 
-void callback(uint gpio, uint32_t event)
-{
-    uint32_t now = time_us_32();
-
-    if (now - last_press < DEBOUNCE_MS * 1000)
-    {
-        return;
-    }
-
-    last_press = now;
-    int press = 1;
-    queue_try_add(&button_queue, &press);
-}
-
-void flush_uart(int uart_nr)
+static void flush_uart(int uart_nr)
 {
     uint8_t c;
     while (iuart_read(uart_nr, &c, 1) == 1)
@@ -135,7 +149,7 @@ void flush_uart(int uart_nr)
     }
 }
 
-void send_cmd(const char* cmd)
+static void send_cmd(const char* cmd)
 {
     flush_uart(UART);
     iuart_send(UART, cmd);
@@ -171,12 +185,6 @@ static int read_line_until(int uart_nr, char* answer, int size, absolute_time_t 
     return 0;
 }
 
-int read_line(int uart_nr, char* answer, int size, int timeout_ms)
-{
-    absolute_time_t deadline = delayed_by_ms(get_absolute_time(), timeout_ms);
-    return read_line_until(uart_nr, answer, size, deadline);
-}
-
 static bool send_cmd_expect(const char* cmd, const char* expected, char* answer, int size, int timeout_ms)
 {
     send_cmd(cmd);
@@ -200,7 +208,7 @@ static bool send_cmd_expect(const char* cmd, const char* expected, char* answer,
 }
 
 
-bool wait_for_join(int timeout_ms)
+static bool wait_for_join(int timeout_ms)
 {
     char line[LINE_SIZE] = {0};
     absolute_time_t deadline = delayed_by_ms(get_absolute_time(), timeout_ms);
@@ -242,7 +250,7 @@ bool wait_for_join(int timeout_ms)
 }
 
 
-void strip_deveui(char* line)
+static void strip_deveui(char* line)
 {
     char* start;
 
@@ -274,7 +282,7 @@ void strip_deveui(char* line)
     line[i] = '\0';
 }
 
-char* read_deveui(void)
+static char* read_deveui(void)
 {
     static char answer[LINE_SIZE];
 
@@ -297,7 +305,7 @@ char* read_deveui(void)
     return answer;
 }
 
-int read_version(void)
+static int read_version(void)
 {
     char answer[LINE_SIZE];
 
@@ -311,7 +319,7 @@ int read_version(void)
     return 1;
 }
 
-int try_connect(void)
+static int try_connect(void)
 {
     char answer[LINE_SIZE];
     int tries = 0;
@@ -397,15 +405,7 @@ bool send_message(const char* message)
 
 bool send_cur_state(state_t state)
 {
-    const char* state_str = state_to_str(state);
-    if (send_message(state_str))
-    {
-        return true;
-    }
-    else
-    {
-        return false;
-    }
+    return send_message(state_to_str(state));
 }
 
 bool start_lora(void)
@@ -464,7 +464,6 @@ bool start_lora(void)
             }
         }
     }
-
 
     return lora_joined;
 }

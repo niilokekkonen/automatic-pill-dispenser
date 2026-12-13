@@ -17,6 +17,7 @@ typedef struct
 	uint8_t turning; // turning = 1, true, = 0 false
 	uint8_t cur_slot; // 0 <-> 7
 	uint8_t pills_dispensed;
+	uint8_t reserved; // explicit padding byte so that all the bytes are deterministic
 }saved_data_t;
 
 

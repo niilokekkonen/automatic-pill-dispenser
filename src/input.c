@@ -27,13 +27,14 @@ void init_input(void)
 
 static void isr_handler(uint gpio, uint32_t events)
 {
+	if (!(events & GPIO_IRQ_EDGE_FALL)) return;
 	if (gpio == SW0_PIN)
 		sw0_pressed();
-	if (gpio == SW1_PIN)
+	else if (gpio == SW1_PIN)
 		sw1_pressed();
-	if (gpio == PIEZO_PIN)
+	else if (gpio == PIEZO_PIN)
 		piezo_detected();
-	if (gpio == OPT_SENSOR_GPIO)
+	else if (gpio == OPT_SENSOR_GPIO)
 		opto_fork_edge(events);
 }
 

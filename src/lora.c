@@ -2,6 +2,7 @@
 
 #include "lora.h"
 #include "states.h"
+#include "secrets.h"
 
 static queue_t button_queue;
 static uint32_t last_press = 0;

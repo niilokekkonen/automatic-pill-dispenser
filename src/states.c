@@ -18,7 +18,7 @@
 #include "eeprom.h"
 #include "lora.h"
 
-// Sub state machine for dispense logic
+// Substate machine for dispense logic
 typedef struct
 {
 	dispense_state_t sub_state;
@@ -453,7 +453,7 @@ static void restore_config(shared_data_t *shared, const saved_data_t *dev_conf, 
 	shared->cur_slot = dev_conf->cur_slot;
 	shared->cur_state = dev_conf->main_state;
 	disp_d->sub_state = WAIT_FOR_DOSE;
-	disp_d->pills_dispensed = dev_conf->pills_dispensed; // Forcing the substate to be wait for dose, when restoring
+	disp_d->pills_dispensed = dev_conf->pills_dispensed; // Forcing the substate to wait for dose, when restoring
 	shared->motor_status.steps_per_rev = dev_conf->steps_per_rev;
 	shared->motor_status.offset = dev_conf->offset;
 }

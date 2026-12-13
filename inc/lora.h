@@ -14,7 +14,6 @@
 #include "hardware/uart.h"
 #include "hardware/regs/uart.h"
 #include "pico/util/queue.h"
-#include "secrets.h"
 #include "states.h"
 
 #define QUEUE_SIZE 256

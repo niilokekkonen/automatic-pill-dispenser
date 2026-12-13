@@ -45,7 +45,6 @@ typedef struct shared_data
 	uint8_t cur_slot; // 0-7 indicates the position of the dispense wheel
 	absolute_time_t nxt_dispense_stamp; // timestamp for next dispense time
 	motor_state_t motor_status;
-	bool lora_joined;
 } shared_data_t;
 
 
@@ -56,7 +55,6 @@ state_t wait_aftr_calib(void);
 state_t dispense(shared_data_t *shared);
 bool init_dispense(shared_data_t *shared);
 state_t recovery(shared_data_t *shared); // added recovery state
-void print_saved_data(void);
 const char *state_to_str(state_t state);
 bool load_device_data(saved_data_t *dev_conf);
 

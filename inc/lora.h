@@ -28,6 +28,7 @@
 #define COMMS_TIMEOUT_MS 25000
 #define TRIES 5
 #define LINE_SIZE 128
+#define SEND_DELAY_MS 1000
 
 typedef struct {
     queue_t tx;

@@ -383,21 +383,28 @@ bool send_message(const char* message)
             printf("MSG: timeout\n");
             return false;
         }
-        sleep_ms(1000);
+        absolute_time_t retry_at = make_timeout_time_ms(SEND_DELAY_MS);
+        while (!time_reached(retry_at))
+        {
+            tight_loop_contents();
+        }
     }
 
     return false;
 }
 
 
-bool send_cur_state(state_t state) {
+bool send_cur_state(state_t state)
+{
     const char* state_str = state_to_str(state);
-    if (send_message(state_str)) {
+    if (send_message(state_str))
+    {
         return true;
-    } else {
+    }
+    else
+    {
         return false;
     }
-
 }
 
 bool start_lora(void)

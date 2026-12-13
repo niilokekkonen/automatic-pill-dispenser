@@ -22,7 +22,7 @@
 typedef struct
 {
 	absolute_time_t nxt_step_time;
-	uint32_t steps_per_rev;
+	uint16_t steps_per_rev;
 	uint32_t steps_left; // Steps left in one turn
 	uint32_t step_delay_ms;
 	uint32_t direction; // 1 CW or 7 CCW
